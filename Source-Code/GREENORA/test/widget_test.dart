@@ -9,7 +9,7 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  testWidgets('GREENORA bootstrap screen renders correctly', (tester) async {
+  testWidgets('GREENORA app renders home shell with 5 tabs', (tester) async {
     await tester.pumpWidget(
       const ProviderScope(
         child: GreenoraApp(),
@@ -17,7 +17,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(AppConstants.appName), findsAtLeastNWidgets(1));
-    expect(find.text(AppConstants.appTagline), findsOneWidget);
+    expect(find.text(AppConstants.appName), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Explore'), findsOneWidget);
+    expect(find.text('Community'), findsOneWidget);
+    expect(find.text('Learn'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
   });
 }

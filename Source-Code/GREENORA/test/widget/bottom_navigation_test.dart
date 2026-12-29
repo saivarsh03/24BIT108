@@ -1,0 +1,126 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:greenora/app/app.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  testWidgets('switches across all 5 tabs and swaps selected icons',
+      (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: GreenoraApp()),
+    );
+    await tester.pumpAndSettle();
+
+    final navBar = find.byType(NavigationBar);
+
+    // Home is selected initially.
+    expect(
+      find.descendant(of: navBar, matching: find.byIcon(Icons.home_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: navBar,
+        matching: find.byIcon(Icons.explore_outlined),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Daily Botanical Picks'), findsOneWidget);
+
+    // Explore tab
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: navBar, matching: find.byIcon(Icons.home_outlined)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: navBar, matching: find.byIcon(Icons.explore_rounded)),
+      findsOneWidget,
+    );
+    expect(find.text('5 Curated Items'), findsOneWidget);
+
+    // Community tab
+    await tester.tap(find.text('Community'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: navBar, matching: find.byIcon(Icons.groups_rounded)),
+      findsOneWidget,
+    );
+    expect(find.text('Maya Lin'), findsOneWidget);
+
+    // Learn tab
+    await tester.tap(find.text('Learn'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: navBar,
+        matching: find.byIcon(Icons.menu_book_rounded),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Care Library'), findsOneWidget);
+
+    // Profile tab
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: navBar, matching: find.byIcon(Icons.person_rounded)),
+      findsOneWidget,
+    );
+    expect(find.text('Appearance'), findsOneWidget);
+  });
+
+  testWidgets('preserves navigation state when switching between tabs',
+      (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: GreenoraApp()),
+    );
+    await tester.pumpAndSettle();
+
+    // Filter Explore to "Pet Safe" (1 item).
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterChip, 'Pet Safe'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 Curated Items'), findsOneWidget);
+
+    // Like first post on Community.
+    await tester.tap(find.text('Community'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('24'));
+    await tester.pumpAndSettle();
+    expect(find.text('25'), findsOneWidget);
+
+    // Bookmark first guide on Learn.
+    await tester.tap(find.text('Learn'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Bookmark guide').first);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('1 guide(s) bookmarked for quick reading.'),
+      findsOneWidget,
+    );
+
+    // Switch back to Explore and Community to verify preserved state.
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 Curated Items'), findsOneWidget);
+
+    await tester.tap(find.text('Community'));
+    await tester.pumpAndSettle();
+    expect(find.text('25'), findsOneWidget);
+
+    await tester.tap(find.text('Learn'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('1 guide(s) bookmarked for quick reading.'),
+      findsOneWidget,
+    );
+  });
+}

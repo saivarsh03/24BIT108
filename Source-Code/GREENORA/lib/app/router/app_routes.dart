@@ -1,14 +1,17 @@
-/// Named route paths reserved for GREENORA navigation.
+/// Named route paths for GREENORA navigation.
 abstract final class AppRoutes {
-  static const String setup = '/';
+  // Primary bottom navigation branches
+  static const String home = '/home';
+  static const String explore = '/explore';
+  static const String community = '/community';
+  static const String learn = '/learn';
+  static const String profile = '/profile';
+
+  // Reserved secondary & flow routes
   static const String splash = '/splash';
   static const String onboarding = '/onboarding';
   static const String auth = '/auth';
-  static const String home = '/home';
-  static const String catalog = '/catalog';
   static const String plantDetail = '/plant/:id';
-  static const String care = '/care';
-  static const String favorites = '/favorites';
   static const String cart = '/cart';
-  static const String profile = '/profile';
+  static const String nurseries = '/nurseries';
 }

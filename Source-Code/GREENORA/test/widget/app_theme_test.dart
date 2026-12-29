@@ -44,22 +44,20 @@ void main() {
       expect(dark.extension<GreenoraPalette>(), isNotNull);
     });
 
-    testWidgets('toggles live between light and dark themes', (tester) async {
+    testWidgets('toggles live between light and dark themes from Home',
+        (tester) async {
       await tester.pumpWidget(
         const ProviderScope(child: GreenoraApp()),
       );
       await tester.pumpAndSettle();
 
-      // Default system brightness in test runner is light.
-      expect(find.text('Preview Dark Theme'), findsOneWidget);
-
-      await tester.tap(find.text('Preview Dark Theme'));
+      await tester.tap(find.byTooltip('Switch to dark theme'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Preview Light Theme'), findsOneWidget);
       final materialApp =
           tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(materialApp.themeMode, ThemeMode.dark);
+      expect(find.byTooltip('Switch to light theme'), findsOneWidget);
     });
   });
 }
