@@ -1,0 +1,12 @@
+/// Keys used for local persistence via SharedPreferences.
+abstract final class StorageKeys {
+  static const String schemaVersion = 'greenora.schema_version';
+  static const String onboardingCompleted = 'greenora.onboarding_completed';
+  static const String userProfile = 'greenora.user_profile';
+  static const String favoriteIds = 'greenora.favorite_ids';
+  static const String cartItems = 'greenora.cart_items';
+  static const String careTasks = 'greenora.care_tasks';
+  static const String orderHistory = 'greenora.order_history';
+  static const String selectedNurseryId = 'greenora.selected_nursery_id';
+  static const String preferences = 'greenora.preferences';
+}
