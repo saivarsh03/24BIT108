@@ -91,7 +91,7 @@ void main() {
     // Join garden increments count live
     await tester.tap(find.text('Join Garden'));
     await pumpFrames(tester);
-    expect(find.text('Joined Garden'), findsOneWidget);
+    expect(find.text('Leave Garden'), findsOneWidget);
     expect(find.text('143'), findsOneWidget);
 
     // Back returns to Explore with updated member count

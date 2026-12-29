@@ -6,8 +6,13 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/media/greenora_image.dart';
 import '../../../models/garden.dart';
 import '../../../providers/gardens_provider.dart';
+import '../widgets/garden_detail_sections.dart';
+import '../widgets/garden_gallery_section.dart';
+import '../widgets/garden_map_preview.dart';
 
-/// Full detail screen for a selected garden with favorite and join actions.
+/// Detailed view for a garden including cover photo, gallery, description,
+/// address, interactive map preview & directions, facilities, activities,
+/// members list, favorite toggle, and join/leave functionality.
 class GardenDetailScreen extends ConsumerWidget {
   const GardenDetailScreen({
     super.key,
@@ -129,8 +134,8 @@ class GardenDetailScreen extends ConsumerWidget {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          AppColors.darkCocoa.withValues(alpha: 0.25),
-                          AppColors.darkCocoa.withValues(alpha: 0.55),
+                          AppColors.darkCocoa.withValues(alpha: 0.22),
+                          AppColors.darkCocoa.withValues(alpha: 0.56),
                         ],
                       ),
                     ),
@@ -139,121 +144,147 @@ class GardenDetailScreen extends ConsumerWidget {
               ),
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.xl,
-              AppSpacing.lg,
-              AppSpacing.huge,
-            ),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    Chip(label: Text(current.category.label)),
-                    Chip(
-                      backgroundColor: current.isOpenToday
-                          ? palette.plumContainer
-                          : palette.creamSurface,
-                      label: Text(
-                        current.isOpenToday ? 'Open today' : 'Closed today',
+          SliverToBoxAdapter(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 960),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.xl,
+                    AppSpacing.lg,
+                    AppSpacing.huge,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: [
+                          Chip(label: Text(current.category.label)),
+                          Chip(
+                            backgroundColor: current.isOpenToday
+                                ? palette.plumContainer
+                                : palette.creamSurface,
+                            label: Text(
+                              current.isOpenToday
+                                  ? 'Open today'
+                                  : 'Closed today',
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(current.name, style: theme.textTheme.displaySmall),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.location_on_outlined,
-                      size: 18,
-                      color: palette.terracottaAccent,
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Expanded(
-                      child: Text(
-                        current.location,
-                        style: theme.textTheme.bodyMedium,
+                      const SizedBox(height: AppSpacing.md),
+                      Text(current.name, style: theme.textTheme.displaySmall),
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.location_on_outlined,
+                            size: 18,
+                            color: palette.terracottaAccent,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Expanded(
+                            child: Text(
+                              current.address,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _MetricCard(
-                        icon: Icons.groups_outlined,
-                        value: '$memberCount',
-                        label: 'Members',
-                        palette: palette,
+                      const SizedBox(height: AppSpacing.xl),
+
+                      // Summary metrics
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _MetricCard(
+                              icon: Icons.groups_outlined,
+                              value: '$memberCount',
+                              label: 'Members',
+                              palette: palette,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: _MetricCard(
+                              icon: Icons.star_rounded,
+                              value: current.rating.toStringAsFixed(1),
+                              label: 'Rating',
+                              palette: palette,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: _MetricCard(
+                              icon: Icons.directions_walk_rounded,
+                              value: '${current.distanceKm} km',
+                              label: 'Distance',
+                              palette: palette,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: _MetricCard(
-                        icon: Icons.star_rounded,
-                        value: current.rating.toStringAsFixed(1),
-                        label: 'Rating',
-                        palette: palette,
+                      const SizedBox(height: AppSpacing.xxl),
+
+                      // Description
+                      Text(
+                        'About this garden',
+                        style: theme.textTheme.headlineSmall,
                       ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: _MetricCard(
-                        icon: Icons.directions_walk_rounded,
-                        value: '${current.distanceKm} km',
-                        label: 'Distance',
-                        palette: palette,
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        current.description,
+                        style: theme.textTheme.bodyLarge,
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xxl),
-                Text('About this garden', style: theme.textTheme.titleLarge),
-                const SizedBox(height: AppSpacing.sm),
-                Text(current.description, style: theme.textTheme.bodyLarge),
-                const SizedBox(height: AppSpacing.xl),
-                Text('Highlights', style: theme.textTheme.titleLarge),
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    for (final highlight in current.highlights)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.sm,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.creamSurface,
-                          borderRadius: AppSpacing.chipRadius,
-                          border: Border.all(color: palette.border),
-                        ),
-                        child: Text(
-                          highlight,
-                          style: theme.textTheme.labelMedium,
-                        ),
+                      const SizedBox(height: AppSpacing.xxl),
+
+                      // Gallery
+                      Text('Photo Gallery', style: theme.textTheme.headlineSmall),
+                      const SizedBox(height: AppSpacing.md),
+                      GardenGallerySection(photos: current.galleryPhotos),
+                      const SizedBox(height: AppSpacing.xxl),
+
+                      // Facilities
+                      Text('Facilities', style: theme.textTheme.headlineSmall),
+                      const SizedBox(height: AppSpacing.md),
+                      GardenFacilitiesSection(facilities: current.facilities),
+                      const SizedBox(height: AppSpacing.xxl),
+
+                      // Activities
+                      Text('Activities', style: theme.textTheme.headlineSmall),
+                      const SizedBox(height: AppSpacing.md),
+                      GardenActivitiesSection(activities: current.activities),
+                      const SizedBox(height: AppSpacing.xxl),
+
+                      // Members
+                      Text('Members', style: theme.textTheme.headlineSmall),
+                      const SizedBox(height: AppSpacing.md),
+                      GardenMembersSection(
+                        members: current.members,
+                        totalCount: memberCount,
+                        isUserJoined: isJoined,
                       ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                Card(
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.schedule_rounded,
-                      color: palette.terracottaAccent,
-                    ),
-                    title: const Text('Weekly Gathering'),
-                    subtitle: Text(current.meetingSchedule),
+                      const SizedBox(height: AppSpacing.xxl),
+
+                      // Map preview & directions
+                      Text(
+                        'Location & Directions',
+                        style: theme.textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      GardenMapPreview(
+                        gardenName: current.name,
+                        address: current.address,
+                        latitude: current.latitude,
+                        longitude: current.longitude,
+                      ),
+                    ],
                   ),
                 ),
-              ]),
+              ),
             ),
           ),
         ],
@@ -268,31 +299,62 @@ class GardenDetailScreen extends ConsumerWidget {
           child: Row(
             children: [
               Expanded(
-                child: isJoined
-                    ? OutlinedButton.icon(
-                        onPressed: () => ref
-                            .read(joinedGardenIdsProvider.notifier)
-                            .toggle(current.id),
-                        icon: const Icon(Icons.check_circle_outline_rounded),
-                        label: const Text('Joined Garden'),
-                      )
-                    : ElevatedButton.icon(
-                        onPressed: () {
-                          ref
-                              .read(joinedGardenIdsProvider.notifier)
-                              .toggle(current.id);
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              SnackBar(
-                                content: Text('Welcome to ${current.name}!'),
-                              ),
-                            );
-                        },
-                        icon: const Icon(Icons.add_rounded),
-                        label: const Text('Join Garden'),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isJoined ? 'Active member' : 'Open to new growers',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: isJoined
+                            ? palette.success
+                            : palette.terracottaAccent,
+                        fontWeight: FontWeight.w700,
                       ),
+                    ),
+                    Text(
+                      '$memberCount members · ${current.meetingSchedule.split('·').first.trim()}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: AppSpacing.md),
+              isJoined
+                  ? OutlinedButton.icon(
+                      onPressed: () {
+                        ref
+                            .read(joinedGardenIdsProvider.notifier)
+                            .toggle(current.id);
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text('You left ${current.name}.'),
+                            ),
+                          );
+                      },
+                      icon: const Icon(Icons.logout_rounded, size: 18),
+                      label: const Text('Leave Garden'),
+                    )
+                  : ElevatedButton.icon(
+                      onPressed: () {
+                        ref
+                            .read(joinedGardenIdsProvider.notifier)
+                            .toggle(current.id);
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text('Welcome to ${current.name}!'),
+                            ),
+                          );
+                      },
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Join Garden'),
+                    ),
             ],
           ),
         ),
