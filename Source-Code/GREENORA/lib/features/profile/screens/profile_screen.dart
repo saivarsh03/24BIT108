@@ -159,6 +159,13 @@ class ProfileScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push(AppRoutes.gardensMap),
                 ),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.checklist_rounded),
+                  title: const Text('Gardening Tasks'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push(AppRoutes.tasks),
+                ),
               ],
             ),
           ),

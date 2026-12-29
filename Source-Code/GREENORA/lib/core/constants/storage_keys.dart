@@ -19,4 +19,5 @@ abstract final class StorageKeys {
       'greenora.learning_bookmarked_topics';
   static const String registeredEventIds = 'greenora.registered_event_ids';
   static const String completedTaskIds = 'greenora.completed_gardening_tasks';
+  static const String gardeningTasksList = 'greenora.gardening_tasks_v1';
 }

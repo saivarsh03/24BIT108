@@ -301,7 +301,20 @@ class MyProgressScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.xxl),
 
               // Gardening tasks checklist
-              Text('Gardening Tasks', style: theme.textTheme.headlineSmall),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Gardening Tasks',
+                      style: theme.textTheme.headlineSmall,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => context.push(AppRoutes.tasks),
+                    child: const Text('Manage'),
+                  ),
+                ],
+              ),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 '$completedTasks of $totalTasks tasks completed',
