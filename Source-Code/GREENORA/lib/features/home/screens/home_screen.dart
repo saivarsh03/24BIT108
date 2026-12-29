@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../core/constants/garden_photos.dart';
 import '../../../core/theme/theme.dart';
-import '../../../core/utils/app_snackbar.dart';
 import '../../../core/widgets/feedback/empty_state_view.dart';
+import '../../../providers/events_provider.dart';
 import '../../../providers/notifications_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../widgets/announcements_section.dart';
@@ -28,7 +28,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
-  final Set<String> _rsvpIds = {'evt_1'};
   final Set<String> _dismissedAnnouncementIds = {};
 
   static const List<DashboardStat> _stats = [
@@ -62,7 +61,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   static const List<FeaturedGarden> _gardens = [
     FeaturedGarden(
-      id: 'g_1',
+      id: 'garden_clay_sage',
       title: 'Clay & Sage Courtyard',
       location: 'Westside Conservatory · 1.4 km',
       tag: 'Organic',
@@ -70,7 +69,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       photo: GardenPhotos.organicGarden,
     ),
     FeaturedGarden(
-      id: 'g_2',
+      id: 'garden_plum_blossom',
       title: 'Plum Blossom Rooftop',
       location: 'Arts District · 2.8 km',
       tag: 'Flowers',
@@ -78,11 +77,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       photo: GardenPhotos.flowers,
     ),
     FeaturedGarden(
-      id: 'g_3',
-      title: 'Sunlit Terracotta Atrium',
+      id: 'garden_riverfront_commons',
+      title: 'Riverfront Community Plot',
       location: 'Riverfront Market · 3.6 km',
       tag: 'Community',
-      rating: 4.7,
+      rating: 4.9,
       photo: GardenPhotos.community,
     ),
   ];
@@ -142,21 +141,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _toggleRsvp(String eventId) {
-    setState(() {
-      if (_rsvpIds.contains(eventId)) {
-        _rsvpIds.remove(eventId);
-      } else {
-        _rsvpIds.add(eventId);
-      }
-    });
+    ref.read(rsvpEventIdsProvider.notifier).toggle(eventId);
   }
 
   void _dismissAnnouncement(String id) {
     setState(() => _dismissedAnnouncementIds.add(id));
-  }
-
-  void _showSnack(String message) {
-    AppSnackBar.show(context, message);
   }
 
   @override
@@ -164,6 +153,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final theme = Theme.of(context);
     final palette = theme.extension<GreenoraPalette>()!;
     final isDark = theme.brightness == Brightness.dark;
+    final rsvpIds = ref.watch(rsvpEventIdsProvider);
     final query = _searchController.text.trim().toLowerCase();
 
     final visibleGardens = query.isEmpty
@@ -371,8 +361,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const SizedBox(height: AppSpacing.md),
                   FeaturedGardensSection(
                     gardens: visibleGardens,
-                    onGardenTap: (garden) =>
-                        _showSnack('Opening ${garden.title}'),
+                    onGardenTap: (garden) => context.push(
+                      AppRoutes.gardenDetailPath(garden.id),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.xxl),
                 ],
@@ -387,7 +378,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const SizedBox(height: AppSpacing.md),
                   UpcomingEventsSection(
                     events: visibleEvents,
-                    rsvpIds: _rsvpIds,
+                    rsvpIds: rsvpIds,
                     onToggleRsvp: _toggleRsvp,
                   ),
                   const SizedBox(height: AppSpacing.xxl),
