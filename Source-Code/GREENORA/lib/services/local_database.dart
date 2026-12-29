@@ -17,6 +17,7 @@ abstract final class DbBoxes {
   static const String learning = 'greenora_learning';
   static const String tasks = 'greenora_tasks';
   static const String events = 'greenora_events';
+  static const String notifications = 'greenora_notifications';
 
   static const List<String> all = [
     profile,
@@ -28,6 +29,7 @@ abstract final class DbBoxes {
     learning,
     tasks,
     events,
+    notifications,
   ];
 }
 
@@ -277,6 +279,13 @@ class GreenoraLocalDatabase {
 
   Future<void> writeRegisteredEventIds(Set<String> ids) =>
       _writeStringSet(DbBoxes.events, 'registered_ids', ids);
+
+  // ── 10. Notifications read status ──────────────────────────────────────────
+  Set<String> readReadNotificationIds() =>
+      _readStringSet(DbBoxes.notifications, 'read_ids');
+
+  Future<void> writeReadNotificationIds(Set<String> ids) =>
+      _writeStringSet(DbBoxes.notifications, 'read_ids', ids);
 
   // ── Shared helpers ─────────────────────────────────────────────────────────
   Set<String> _readStringSet(String boxName, String key) {

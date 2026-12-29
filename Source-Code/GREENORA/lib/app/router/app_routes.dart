@@ -17,6 +17,8 @@ abstract final class AppRoutes {
   static const String events = '/events';
   static const String myProgress = '/progress';
   static const String tasks = '/tasks';
+  static const String search = '/search';
+  static const String notifications = '/notifications';
 
   // Reserved secondary & flow routes
   static const String splash = '/splash';

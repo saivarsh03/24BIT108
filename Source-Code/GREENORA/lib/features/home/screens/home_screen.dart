@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../core/constants/garden_photos.dart';
 import '../../../core/theme/theme.dart';
+import '../../../providers/notifications_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../widgets/announcements_section.dart';
 import '../widgets/featured_gardens_section.dart';
@@ -263,6 +264,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Search all',
+                      onPressed: () => context.push(AppRoutes.search),
+                      icon: const Icon(Icons.search_rounded),
+                    ),
+                    IconButton(
                       tooltip: isDark
                           ? 'Switch to light theme'
                           : 'Switch to dark theme',
@@ -275,14 +281,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             : Icons.dark_mode_outlined,
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Notifications',
-                      onPressed: () => _showSnack('You are all caught up!'),
-                      icon: Badge(
-                        backgroundColor: theme.colorScheme.primary,
-                        smallSize: 8,
-                        child: const Icon(Icons.notifications_none_rounded),
-                      ),
+                    Builder(
+                      builder: (context) {
+                        final unread =
+                            ref.watch(unreadNotificationCountProvider);
+                        return IconButton(
+                          tooltip: 'Notifications',
+                          onPressed: () =>
+                              context.push(AppRoutes.notifications),
+                          icon: Badge(
+                            isLabelVisible: unread > 0,
+                            label: Text('$unread'),
+                            backgroundColor: theme.colorScheme.primary,
+                            child:
+                                const Icon(Icons.notifications_none_rounded),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),

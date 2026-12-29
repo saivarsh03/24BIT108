@@ -8,9 +8,11 @@ import '../../features/explore/screens/garden_detail_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/learn/screens/learn_screen.dart';
 import '../../features/learn/screens/topic_detail_screen.dart';
+import '../../features/notifications/screens/notifications_screen.dart';
 import '../../features/nurseries/screens/gardens_map_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import '../../features/progress/screens/my_progress_screen.dart';
+import '../../features/search/screens/unified_search_screen.dart';
 import '../../features/tasks/screens/tasks_screen.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
@@ -111,6 +113,16 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.tasks,
       name: 'tasks',
       builder: (context, state) => const TasksScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.search,
+      name: 'search',
+      builder: (context, state) => const UnifiedSearchScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.notifications,
+      name: 'notifications',
+      builder: (context, state) => const NotificationsScreen(),
     ),
   ],
 );

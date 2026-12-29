@@ -21,4 +21,5 @@ abstract final class StorageKeys {
   static const String completedTaskIds = 'greenora.completed_gardening_tasks';
   static const String gardeningTasksList = 'greenora.gardening_tasks_v1';
   static const String userProfileData = 'greenora.user_profile_v1';
+  static const String readNotificationIds = 'greenora.read_notification_ids';
 }
