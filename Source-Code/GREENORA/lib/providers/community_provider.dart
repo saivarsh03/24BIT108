@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/garden_photos.dart';
 import '../models/community_post.dart';
 import '../services/community_storage_service.dart';
+import 'database_provider.dart';
 
 /// Injectable storage provider for likes and comments persistence.
 final communityStorageServiceProvider = Provider<CommunityStorageService>((ref) {
@@ -18,14 +19,27 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
   final Set<String> _likedPostIds = {};
   final Set<String> _touchedLikeIds = {};
   final Map<String, List<PostComment>> _addedCommentsByPost = {};
+  final List<CommunityPost> _userPosts = [];
 
   @override
   List<CommunityPost> build() {
     _likedPostIds.clear();
     _touchedLikeIds.clear();
     _addedCommentsByPost.clear();
+    _userPosts.clear();
 
+    final db = ref.read(localDatabaseProvider);
     final seeded = _buildSeededPosts();
+    if (db.isReady) {
+      _likedPostIds.addAll(db.readLikedPostIds());
+      _addedCommentsByPost.addAll(db.readAddedComments());
+      _userPosts.addAll(db.readUserPosts());
+      return [
+        for (final post in [..._userPosts, ...seeded])
+          _applyPersistedState(post),
+      ];
+    }
+
     unawaited(_hydrateInteractions());
     return seeded;
   }
@@ -98,6 +112,10 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
           post,
     ];
 
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      unawaited(db.writeLikedPostIds(Set<String>.from(_likedPostIds)));
+    }
     unawaited(
       ref.read(communityStorageServiceProvider).saveLikedPostIds(
             Set<String>.from(_likedPostIds),
@@ -130,6 +148,14 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
           post,
     ];
 
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      unawaited(
+        db.writeAddedComments(
+          Map<String, List<PostComment>>.from(_addedCommentsByPost),
+        ),
+      );
+    }
     unawaited(
       ref.read(communityStorageServiceProvider).saveAddedComments(
             Map<String, List<PostComment>>.from(_addedCommentsByPost),
@@ -163,7 +189,13 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
       localImageBytes: localImageBytes,
     );
 
+    _userPosts.insert(0, newPost);
     state = [newPost, ...state];
+
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      unawaited(db.writeUserPosts(List<CommunityPost>.from(_userPosts)));
+    }
   }
 
   List<CommunityPost> _buildSeededPosts() {

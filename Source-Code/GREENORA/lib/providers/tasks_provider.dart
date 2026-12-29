@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/gardening_task_item.dart';
 import '../services/tasks_storage_service.dart';
+import 'database_provider.dart';
 
 /// Injectable storage provider for Gardening Tasks persistence.
 final tasksStorageServiceProvider = Provider<TasksStorageService>((ref) {
@@ -18,6 +19,14 @@ class TasksManagerNotifier extends Notifier<List<GardeningTaskItem>> {
   @override
   List<GardeningTaskItem> build() {
     _touched = false;
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      final stored = db.readTasks();
+      if (stored != null) return stored;
+      final seeded = _defaultTasks();
+      unawaited(db.writeTasks(seeded));
+      return seeded;
+    }
     final seeded = _defaultTasks();
     unawaited(_hydrate());
     return seeded;
@@ -27,6 +36,14 @@ class TasksManagerNotifier extends Notifier<List<GardeningTaskItem>> {
     final loaded = await ref.read(tasksStorageServiceProvider).loadTasks();
     if (!ref.mounted || _touched || loaded == null) return;
     state = loaded;
+  }
+
+  void _save(List<GardeningTaskItem> next) {
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      unawaited(db.writeTasks(next));
+    }
+    unawaited(ref.read(tasksStorageServiceProvider).saveTasks(next));
   }
 
   void addTask({
@@ -45,7 +62,7 @@ class TasksManagerNotifier extends Notifier<List<GardeningTaskItem>> {
     );
     final next = [task, ...state];
     state = next;
-    unawaited(ref.read(tasksStorageServiceProvider).saveTasks(next));
+    _save(next);
   }
 
   void updateTask({
@@ -67,7 +84,7 @@ class TasksManagerNotifier extends Notifier<List<GardeningTaskItem>> {
           task,
     ];
     state = next;
-    unawaited(ref.read(tasksStorageServiceProvider).saveTasks(next));
+    _save(next);
   }
 
   void toggleCompleted(String id) {
@@ -80,14 +97,14 @@ class TasksManagerNotifier extends Notifier<List<GardeningTaskItem>> {
           task,
     ];
     state = next;
-    unawaited(ref.read(tasksStorageServiceProvider).saveTasks(next));
+    _save(next);
   }
 
   void deleteTask(String id) {
     _touched = true;
     final next = state.where((task) => task.id != id).toList();
     state = next;
-    unawaited(ref.read(tasksStorageServiceProvider).saveTasks(next));
+    _save(next);
   }
 
   List<GardeningTaskItem> _defaultTasks() {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/garden_photos.dart';
 import '../models/learning_topic.dart';
 import '../services/learning_storage_service.dart';
+import 'database_provider.dart';
 
 /// Injectable storage provider for Learning Hub progress persistence.
 final learningStorageServiceProvider = Provider<LearningStorageService>((ref) {
@@ -261,6 +262,8 @@ class BookmarkedTopicsNotifier extends Notifier<Set<String>> {
   @override
   Set<String> build() {
     _touched = false;
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) return db.readBookmarkedTopicIds();
     unawaited(_hydrate());
     return {};
   }
@@ -275,13 +278,19 @@ class BookmarkedTopicsNotifier extends Notifier<Set<String>> {
 
   void toggle(String topicId) {
     _touched = true;
-    if (state.contains(topicId)) {
-      state = {...state}..remove(topicId);
+    final next = {...state};
+    if (next.contains(topicId)) {
+      next.remove(topicId);
     } else {
-      state = {...state, topicId};
+      next.add(topicId);
+    }
+    state = next;
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      unawaited(db.writeBookmarkedTopicIds(next));
     }
     unawaited(
-      ref.read(learningStorageServiceProvider).saveBookmarkedTopics(state),
+      ref.read(learningStorageServiceProvider).saveBookmarkedTopics(next),
     );
   }
 }
@@ -291,13 +300,15 @@ final bookmarkedTopicIdsProvider =
   BookmarkedTopicsNotifier.new,
 );
 
-/// Tracks completed learning topic IDs with local `SharedPreferences` persistence.
+/// Tracks completed learning topic IDs with local persistence.
 class CompletedTopicsNotifier extends Notifier<Set<String>> {
   bool _touched = false;
 
   @override
   Set<String> build() {
     _touched = false;
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) return db.readCompletedTopicIds();
     unawaited(_hydrate());
     return {};
   }
@@ -319,6 +330,10 @@ class CompletedTopicsNotifier extends Notifier<Set<String>> {
       next.remove(topicId);
     }
     state = next;
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      unawaited(db.writeCompletedTopicIds(next));
+    }
     unawaited(
       ref.read(learningStorageServiceProvider).saveCompletedTopics(next),
     );
@@ -341,6 +356,8 @@ class CompletedStepsNotifier extends Notifier<Map<String, Set<int>>> {
   @override
   Map<String, Set<int>> build() {
     _touched = false;
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) return db.readCompletedSteps();
     unawaited(_hydrate());
     return {};
   }
@@ -351,6 +368,16 @@ class CompletedStepsNotifier extends Notifier<Map<String, Set<int>>> {
     if (persisted.completedStepsByTopic.isNotEmpty) {
       state = persisted.completedStepsByTopic;
     }
+  }
+
+  void _saveSteps(Map<String, Set<int>> next) {
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      unawaited(db.writeCompletedSteps(next));
+    }
+    unawaited(
+      ref.read(learningStorageServiceProvider).saveCompletedSteps(next),
+    );
   }
 
   void toggleStep({
@@ -367,9 +394,7 @@ class CompletedStepsNotifier extends Notifier<Map<String, Set<int>>> {
     }
     final next = {...state, topicId: current};
     state = next;
-    unawaited(
-      ref.read(learningStorageServiceProvider).saveCompletedSteps(next),
-    );
+    _saveSteps(next);
 
     if (current.length >= totalSteps && totalSteps > 0) {
       ref
@@ -383,18 +408,14 @@ class CompletedStepsNotifier extends Notifier<Map<String, Set<int>>> {
     final all = {for (var i = 0; i < totalSteps; i++) i};
     final next = {...state, topicId: all};
     state = next;
-    unawaited(
-      ref.read(learningStorageServiceProvider).saveCompletedSteps(next),
-    );
+    _saveSteps(next);
   }
 
   void clearSteps(String topicId) {
     _touched = true;
     final next = {...state}..remove(topicId);
     state = next;
-    unawaited(
-      ref.read(learningStorageServiceProvider).saveCompletedSteps(next),
-    );
+    _saveSteps(next);
   }
 }
 

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/storage_keys.dart';
 import '../models/user_profile.dart';
+import 'database_provider.dart';
 
 /// Manages editable user profile details & photo with local persistence.
 class UserProfileNotifier extends Notifier<UserProfile> {
@@ -15,6 +16,10 @@ class UserProfileNotifier extends Notifier<UserProfile> {
   @override
   UserProfile build() {
     _touched = false;
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      return db.readProfile() ?? UserProfile.initial;
+    }
     unawaited(_hydrate());
     return UserProfile.initial;
   }
@@ -63,6 +68,10 @@ class UserProfileNotifier extends Notifier<UserProfile> {
   }
 
   Future<void> _persist(UserProfile profile) async {
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      await db.writeProfile(profile);
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(

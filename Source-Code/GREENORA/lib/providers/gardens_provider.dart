@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/constants/garden_photos.dart';
 import '../models/garden.dart';
+import 'database_provider.dart';
 
 /// Curated directory of GREENORA gardens using verified royalty-free photos.
 final gardensProvider = Provider<List<Garden>>((ref) {
@@ -334,15 +335,28 @@ final gardensProvider = Provider<List<Garden>>((ref) {
 });
 
 /// Tracks garden IDs marked as favorite across Explore and Garden Details.
+/// Persists offline-first to Hive CE when initialized.
 class FavoriteGardensNotifier extends Notifier<Set<String>> {
   @override
-  Set<String> build() => {};
+  Set<String> build() {
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      return db.readFavoriteGardenIds();
+    }
+    return {};
+  }
 
   void toggle(String gardenId) {
-    if (state.contains(gardenId)) {
-      state = {...state}..remove(gardenId);
+    final next = {...state};
+    if (next.contains(gardenId)) {
+      next.remove(gardenId);
     } else {
-      state = {...state, gardenId};
+      next.add(gardenId);
+    }
+    state = next;
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      db.writeFavoriteGardenIds(next);
     }
   }
 }
@@ -352,16 +366,31 @@ final favoriteGardenIdsProvider =
   FavoriteGardensNotifier.new,
 );
 
-/// Tracks garden IDs the user has joined, updating displayed member counts live.
+/// Tracks garden IDs the user has joined, updating displayed member counts live
+/// and persisting offline-first to Hive CE when initialized.
 class JoinedGardensNotifier extends Notifier<Set<String>> {
   @override
-  Set<String> build() => {};
+  Set<String> build() {
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      final gardens = ref.read(gardensProvider);
+      db.cacheGardenNames({for (final g in gardens) g.id: g.name});
+      return db.readJoinedGardenIds();
+    }
+    return {};
+  }
 
   void toggle(String gardenId) {
-    if (state.contains(gardenId)) {
-      state = {...state}..remove(gardenId);
+    final next = {...state};
+    if (next.contains(gardenId)) {
+      next.remove(gardenId);
     } else {
-      state = {...state, gardenId};
+      next.add(gardenId);
+    }
+    state = next;
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      db.writeJoinedGardenIds(next);
     }
   }
 }

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import '../core/constants/garden_photos.dart';
@@ -125,6 +126,84 @@ class CommunityPost {
       isLiked: isLiked ?? this.isLiked,
       isPinned: isPinned,
       comments: comments ?? this.comments,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'type': type.name,
+        'authorName': authorName,
+        'authorRole': authorRole,
+        'topic': topic,
+        if (title != null) 'title': title,
+        'body': body,
+        'createdAt': createdAt.toIso8601String(),
+        'likeCount': likeCount,
+        if (photo != null) 'photoId': photo!.id,
+        if (localImageBytes != null)
+          'localImageBase64': base64Encode(localImageBytes!),
+        'isPinned': isPinned,
+      };
+
+  static CommunityPost? tryFromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['id'];
+    final authorName = raw['authorName'];
+    final authorRole = raw['authorRole'];
+    final topic = raw['topic'];
+    final body = raw['body'];
+    final createdAtRaw = raw['createdAt'];
+    if (id is! String ||
+        authorName is! String ||
+        authorRole is! String ||
+        topic is! String ||
+        body is! String ||
+        createdAtRaw is! String) {
+      return null;
+    }
+
+    final createdAt = DateTime.tryParse(createdAtRaw);
+    if (createdAt == null) return null;
+
+    GardenPhoto? resolvedPhoto;
+    final photoId = raw['photoId'];
+    if (photoId is String) {
+      for (final p in GardenPhotos.all) {
+        if (p.id == photoId) {
+          resolvedPhoto = p;
+          break;
+        }
+      }
+    }
+
+    Uint8List? imageBytes;
+    final encodedImg = raw['localImageBase64'];
+    if (encodedImg is String && encodedImg.isNotEmpty) {
+      try {
+        imageBytes = base64Decode(encodedImg);
+      } catch (_) {
+        imageBytes = null;
+      }
+    }
+
+    final typeName = raw['type'];
+    final type = typeName == CommunityPostType.announcement.name
+        ? CommunityPostType.announcement
+        : CommunityPostType.post;
+
+    return CommunityPost(
+      id: id,
+      type: type,
+      authorName: authorName,
+      authorRole: authorRole,
+      topic: topic,
+      title: raw['title'] is String ? raw['title'] as String : null,
+      body: body,
+      createdAt: createdAt,
+      likeCount: raw['likeCount'] is int ? raw['likeCount'] as int : 0,
+      photo: resolvedPhoto,
+      localImageBytes: imageBytes,
+      isPinned: raw['isPinned'] == true,
     );
   }
 }

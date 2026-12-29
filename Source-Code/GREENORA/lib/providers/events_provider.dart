@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/garden_photos.dart';
 import '../models/gardening_event.dart';
 import '../services/events_storage_service.dart';
+import 'database_provider.dart';
 
 /// Injectable storage provider for registered event persistence.
 final eventsStorageServiceProvider = Provider<EventsStorageService>((ref) {
@@ -122,6 +123,10 @@ class RsvpEventsNotifier extends Notifier<Set<String>> {
   @override
   Set<String> build() {
     _touched = false;
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      return db.readRegisteredEventIds();
+    }
     unawaited(_hydrate());
     return {};
   }
@@ -139,6 +144,10 @@ class RsvpEventsNotifier extends Notifier<Set<String>> {
     _touched = true;
     final next = {...state, eventId};
     state = next;
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      unawaited(db.writeRegisteredEventIds(next));
+    }
     unawaited(
       ref.read(eventsStorageServiceProvider).saveRegisteredEventIds(next),
     );
@@ -148,6 +157,10 @@ class RsvpEventsNotifier extends Notifier<Set<String>> {
     _touched = true;
     final next = {...state}..remove(eventId);
     state = next;
+    final db = ref.read(localDatabaseProvider);
+    if (db.isReady) {
+      unawaited(db.writeRegisteredEventIds(next));
+    }
     unawaited(
       ref.read(eventsStorageServiceProvider).saveRegisteredEventIds(next),
     );
