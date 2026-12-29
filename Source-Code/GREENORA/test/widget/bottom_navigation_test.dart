@@ -103,7 +103,10 @@ void main() {
       find.descendant(of: navBar, matching: find.text('Community')),
     );
     await pumpFrames(tester);
-    await tester.tap(find.text('24'));
+    final likeButton = find.text('24');
+    await tester.ensureVisible(likeButton);
+    await pumpFrames(tester);
+    await tester.tap(likeButton);
     await pumpFrames(tester);
     expect(find.text('25'), findsOneWidget);
 

@@ -175,17 +175,44 @@ class CommunityPostCard extends StatelessWidget {
             ),
           ),
 
-          // Post copy
+          // Post title & description
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Text(
-              post.body,
-              style: theme.textTheme.bodyLarge,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (post.title != null && post.title!.isNotEmpty) ...[
+                  Text(
+                    post.title!,
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                ],
+                Text(
+                  post.body,
+                  style: theme.textTheme.bodyLarge,
+                ),
+              ],
             ),
           ),
 
-          // Optional post photograph
-          if (post.photo != null) ...[
+          // Device-selected or curated post photograph
+          if (post.localImageBytes != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                child: Image.memory(
+                  post.localImageBytes!,
+                  height: 204,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  semanticLabel: post.title ?? 'Gardening post photo',
+                ),
+              ),
+            ),
+          ] else if (post.photo != null) ...[
             const SizedBox(height: AppSpacing.md),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),

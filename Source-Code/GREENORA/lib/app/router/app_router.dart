@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../../features/community/screens/community_screen.dart';
+import '../../features/community/screens/create_post_screen.dart';
 import '../../features/explore/screens/explore_screen.dart';
 import '../../features/explore/screens/garden_detail_screen.dart';
 import '../../features/home/screens/home_screen.dart';
@@ -78,6 +79,11 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.gardensMap,
       name: 'gardensMap',
       builder: (context, state) => const GardensMapScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.createPost,
+      name: 'createPost',
+      builder: (context, state) => const CreatePostScreen(),
     ),
   ],
 );

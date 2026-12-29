@@ -44,12 +44,18 @@ void main() {
     await openCommunity(tester);
 
     // Like Maya Lin's post
-    await tester.tap(find.text('24'));
+    final likeButton = find.text('24');
+    await tester.ensureVisible(likeButton);
+    await pumpFrames(tester);
+    await tester.tap(likeButton);
     await pumpFrames(tester);
     expect(find.text('25'), findsOneWidget);
 
     // Open comments sheet
-    await tester.tap(find.text('2 Comments'));
+    final commentsButton = find.text('2 Comments');
+    await tester.ensureVisible(commentsButton);
+    await pumpFrames(tester);
+    await tester.tap(commentsButton);
     await pumpFrames(tester);
     expect(find.text('Comments (2)'), findsOneWidget);
 
@@ -73,18 +79,26 @@ void main() {
     await openCommunity(tester);
 
     await tester.tap(find.text('New Post'));
-    await pumpFrames(tester);
+    await pumpFrames(tester, duration: const Duration(milliseconds: 500));
 
     await tester.enterText(
       find.widgetWithText(
-        TextField,
-        'Share a harvest, tip, or garden moment...',
+        TextFormField,
+        'e.g., Fresh basil harvest from the balcony',
+      ),
+      'Lavender Bloom Update',
+    );
+    await tester.enterText(
+      find.widgetWithText(
+        TextFormField,
+        'Share what you planted, learned, or harvested today...',
       ),
       'My terracotta lavender pot finally bloomed!',
     );
     await tester.tap(find.text('Publish Post'));
-    await pumpFrames(tester);
+    await pumpFrames(tester, duration: const Duration(milliseconds: 500));
 
+    expect(find.text('Lavender Bloom Update'), findsOneWidget);
     expect(
       find.text('My terracotta lavender pot finally bloomed!'),
       findsOneWidget,

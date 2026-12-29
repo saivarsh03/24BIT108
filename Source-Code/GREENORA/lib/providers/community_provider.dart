@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/garden_photos.dart';
@@ -15,6 +17,7 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
         authorName: 'Maya Lin',
         authorRole: 'Lead Steward · Westside',
         topic: 'Planting',
+        title: 'Fresh Heirloom Seedlings Potted',
         body:
             'Potted up a fresh batch of heirloom seedlings over the weekend—every single leaf perked up by morning light. Happy to share a few extra trays on Saturday!',
         createdAt: now.subtract(const Duration(hours: 2)),
@@ -44,6 +47,7 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
         authorName: 'GREENORA Studio',
         authorRole: 'Community Announcement',
         topic: 'Announcement',
+        title: 'Sunday Compost Turn & Seedling Swap',
         body:
             'Weekend Compost Turn & Seedling Swap starts this Sunday at 9:30 AM at Riverfront Community Plot. Bring a labeled jar or spare cuttings to trade with neighbors!',
         createdAt: now.subtract(const Duration(hours: 5)),
@@ -67,6 +71,7 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
         authorName: 'Arjun Patel',
         authorRole: 'Soil Coordinator · Oakridge',
         topic: 'Harvest',
+        title: 'First Pepper Basket of the Season',
         body:
             'Morning basket pull from our raised organic beds! Sweet red peppers and crisp greens straight from the garden to the kitchen table.',
         createdAt: now.subtract(const Duration(days: 1, hours: 3)),
@@ -89,6 +94,7 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
         authorName: 'Clara Reyes',
         authorRole: 'Seed Librarian · Arts District',
         topic: 'Tips',
+        title: 'Morning Watering Habit for Clay Pots',
         body:
             'Quick warm-weather watering reminder: soak the root zone early in the morning so clay pots stay cool and leaves dry cleanly in the breeze.',
         createdAt: now.subtract(const Duration(days: 2)),
@@ -134,13 +140,16 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
   }
 
   void addPost({
+    required String title,
     required String body,
     required String topic,
     GardenPhoto? photo,
+    Uint8List? localImageBytes,
     String authorName = 'You',
   }) {
-    final trimmed = body.trim();
-    if (trimmed.isEmpty) return;
+    final trimmedTitle = title.trim();
+    final trimmedBody = body.trim();
+    if (trimmedTitle.isEmpty || trimmedBody.isEmpty) return;
 
     final newPost = CommunityPost(
       id: 'post_${DateTime.now().microsecondsSinceEpoch}',
@@ -148,10 +157,12 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
       authorName: authorName,
       authorRole: 'GREENORA Member',
       topic: topic,
-      body: trimmed,
+      title: trimmedTitle,
+      body: trimmedBody,
       createdAt: DateTime.now(),
       likeCount: 0,
-      photo: photo,
+      photo: localImageBytes == null ? photo : null,
+      localImageBytes: localImageBytes,
     );
 
     state = [newPost, ...state];

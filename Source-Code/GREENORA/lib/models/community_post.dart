@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../core/constants/garden_photos.dart';
 
 /// Distinguishes standard grower posts from pinned studio announcements.
@@ -41,8 +43,10 @@ class CommunityPost {
     required this.body,
     required this.createdAt,
     required this.likeCount,
+    this.title,
     this.avatarPhoto,
     this.photo,
+    this.localImageBytes,
     this.isLiked = false,
     this.isPinned = false,
     this.comments = const [],
@@ -53,11 +57,13 @@ class CommunityPost {
   final String authorName;
   final String authorRole;
   final String topic;
+  final String? title;
   final String body;
   final DateTime createdAt;
   final int likeCount;
   final GardenPhoto? avatarPhoto;
   final GardenPhoto? photo;
+  final Uint8List? localImageBytes;
   final bool isLiked;
   final bool isPinned;
   final List<PostComment> comments;
@@ -80,11 +86,13 @@ class CommunityPost {
       authorName: authorName,
       authorRole: authorRole,
       topic: topic,
+      title: title,
       body: body,
       createdAt: createdAt,
       likeCount: likeCount ?? this.likeCount,
       avatarPhoto: avatarPhoto,
       photo: photo,
+      localImageBytes: localImageBytes,
       isLiked: isLiked ?? this.isLiked,
       isPinned: isPinned,
       comments: comments ?? this.comments,
