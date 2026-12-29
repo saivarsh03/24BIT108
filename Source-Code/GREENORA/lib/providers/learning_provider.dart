@@ -1,7 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/garden_photos.dart';
 import '../models/learning_topic.dart';
+import '../services/learning_storage_service.dart';
+
+/// Injectable storage provider for Learning Hub progress persistence.
+final learningStorageServiceProvider = Provider<LearningStorageService>((ref) {
+  return const SharedPrefsLearningStorageService();
+});
 
 /// Curated guides covering all 6 Learning Hub categories.
 final learningTopicsProvider = Provider<List<LearningTopic>>((ref) {
@@ -246,17 +254,35 @@ final learningTopicsProvider = Provider<List<LearningTopic>>((ref) {
   ];
 });
 
-/// Tracks bookmarked learning topic IDs across Learn Hub & Topic Details.
+/// Tracks bookmarked learning topic IDs with local `SharedPreferences` persistence.
 class BookmarkedTopicsNotifier extends Notifier<Set<String>> {
+  bool _touched = false;
+
   @override
-  Set<String> build() => {};
+  Set<String> build() {
+    _touched = false;
+    unawaited(_hydrate());
+    return {};
+  }
+
+  Future<void> _hydrate() async {
+    final persisted = await ref.read(learningStorageServiceProvider).load();
+    if (!ref.mounted || _touched) return;
+    if (persisted.bookmarkedTopicIds.isNotEmpty) {
+      state = persisted.bookmarkedTopicIds;
+    }
+  }
 
   void toggle(String topicId) {
+    _touched = true;
     if (state.contains(topicId)) {
       state = {...state}..remove(topicId);
     } else {
       state = {...state, topicId};
     }
+    unawaited(
+      ref.read(learningStorageServiceProvider).saveBookmarkedTopics(state),
+    );
   }
 }
 
@@ -265,17 +291,41 @@ final bookmarkedTopicIdsProvider =
   BookmarkedTopicsNotifier.new,
 );
 
-/// Tracks completed/read learning topic IDs for Care Library progress.
+/// Tracks completed learning topic IDs with local `SharedPreferences` persistence.
 class CompletedTopicsNotifier extends Notifier<Set<String>> {
+  bool _touched = false;
+
   @override
-  Set<String> build() => {};
+  Set<String> build() {
+    _touched = false;
+    unawaited(_hydrate());
+    return {};
+  }
+
+  Future<void> _hydrate() async {
+    final persisted = await ref.read(learningStorageServiceProvider).load();
+    if (!ref.mounted || _touched) return;
+    if (persisted.completedTopicIds.isNotEmpty) {
+      state = persisted.completedTopicIds;
+    }
+  }
+
+  void setCompleted(String topicId, {required bool completed}) {
+    _touched = true;
+    final next = {...state};
+    if (completed) {
+      next.add(topicId);
+    } else {
+      next.remove(topicId);
+    }
+    state = next;
+    unawaited(
+      ref.read(learningStorageServiceProvider).saveCompletedTopics(next),
+    );
+  }
 
   void toggle(String topicId) {
-    if (state.contains(topicId)) {
-      state = {...state}..remove(topicId);
-    } else {
-      state = {...state, topicId};
-    }
+    setCompleted(topicId, completed: !state.contains(topicId));
   }
 }
 
@@ -283,3 +333,85 @@ final completedTopicIdsProvider =
     NotifierProvider<CompletedTopicsNotifier, Set<String>>(
   CompletedTopicsNotifier.new,
 );
+
+/// Tracks completed lesson step indices per topic with local persistence.
+class CompletedStepsNotifier extends Notifier<Map<String, Set<int>>> {
+  bool _touched = false;
+
+  @override
+  Map<String, Set<int>> build() {
+    _touched = false;
+    unawaited(_hydrate());
+    return {};
+  }
+
+  Future<void> _hydrate() async {
+    final persisted = await ref.read(learningStorageServiceProvider).load();
+    if (!ref.mounted || _touched) return;
+    if (persisted.completedStepsByTopic.isNotEmpty) {
+      state = persisted.completedStepsByTopic;
+    }
+  }
+
+  void toggleStep({
+    required String topicId,
+    required int stepIndex,
+    required int totalSteps,
+  }) {
+    _touched = true;
+    final current = {...(state[topicId] ?? const <int>{})};
+    if (current.contains(stepIndex)) {
+      current.remove(stepIndex);
+    } else {
+      current.add(stepIndex);
+    }
+    final next = {...state, topicId: current};
+    state = next;
+    unawaited(
+      ref.read(learningStorageServiceProvider).saveCompletedSteps(next),
+    );
+
+    if (current.length >= totalSteps && totalSteps > 0) {
+      ref
+          .read(completedTopicIdsProvider.notifier)
+          .setCompleted(topicId, completed: true);
+    }
+  }
+
+  void markAllSteps(String topicId, int totalSteps) {
+    _touched = true;
+    final all = {for (var i = 0; i < totalSteps; i++) i};
+    final next = {...state, topicId: all};
+    state = next;
+    unawaited(
+      ref.read(learningStorageServiceProvider).saveCompletedSteps(next),
+    );
+  }
+
+  void clearSteps(String topicId) {
+    _touched = true;
+    final next = {...state}..remove(topicId);
+    state = next;
+    unawaited(
+      ref.read(learningStorageServiceProvider).saveCompletedSteps(next),
+    );
+  }
+}
+
+final completedStepsProvider =
+    NotifierProvider<CompletedStepsNotifier, Map<String, Set<int>>>(
+  CompletedStepsNotifier.new,
+);
+
+/// Computes percentage (0.0–1.0) for a single topic using completed flag or steps.
+double computeTopicProgress(
+  LearningTopic topic,
+  Set<String> completedTopics,
+  Map<String, Set<int>> completedSteps,
+) {
+  if (completedTopics.contains(topic.id)) return 1.0;
+  final total = topic.checklistSteps.length;
+  if (total == 0) return 0.0;
+  final done = (completedSteps[topic.id] ?? const <int>{}).length;
+  return (done / total).clamp(0.0, 1.0);
+}

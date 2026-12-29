@@ -4,13 +4,14 @@ import '../../../core/theme/theme.dart';
 import '../../../core/widgets/media/greenora_image.dart';
 import '../../../models/learning_topic.dart';
 
-/// Rounded card representing a guide/lesson inside the Learning Hub.
+/// Rounded card representing a guide/lesson with live progress indicator.
 class LearningTopicCard extends StatelessWidget {
   const LearningTopicCard({
     super.key,
     required this.topic,
     required this.isBookmarked,
     required this.isCompleted,
+    required this.progress,
     required this.onToggleBookmark,
     required this.onTap,
   });
@@ -18,6 +19,7 @@ class LearningTopicCard extends StatelessWidget {
   final LearningTopic topic;
   final bool isBookmarked;
   final bool isCompleted;
+  final double progress;
   final VoidCallback onToggleBookmark;
   final VoidCallback onTap;
 
@@ -25,6 +27,7 @@ class LearningTopicCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GreenoraPalette>()!;
+    final percent = (progress * 100).round();
 
     return Card(
       child: InkWell(
@@ -160,8 +163,40 @@ class LearningTopicCard extends StatelessWidget {
                   const SizedBox(height: AppSpacing.md),
                   Row(
                     children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: AppSpacing.chipRadius,
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 6,
+                            backgroundColor: palette.peachContainer,
+                            color: isCompleted
+                                ? palette.success
+                                : theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
                       Text(
-                        isCompleted ? 'Read again' : 'Read guide',
+                        '$percent%',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: isCompleted
+                              ? palette.success
+                              : palette.terracottaAccent,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    children: [
+                      Text(
+                        isCompleted
+                            ? 'Read again'
+                            : percent > 0
+                                ? 'Continue lesson'
+                                : 'Start lesson',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: palette.terracottaAccent,
                         ),

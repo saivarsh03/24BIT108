@@ -10,7 +10,7 @@ import '../../../providers/learning_provider.dart';
 import '../widgets/learning_topic_card.dart';
 
 /// Learning Hub featuring all 6 core gardening categories, live search,
-/// curated learning cards, bookmarking, reading progress, and topic details.
+/// curated learning cards, bookmarking, progress percentages, and topic details.
 class LearnScreen extends ConsumerStatefulWidget {
   const LearnScreen({super.key});
 
@@ -35,6 +35,21 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
     });
   }
 
+  double _categoryProgress(
+    LearningCategory category,
+    List<LearningTopic> allTopics,
+    Set<String> completedIds,
+    Map<String, Set<int>> completedSteps,
+  ) {
+    final matching = allTopics.where((t) => t.category == category).toList();
+    if (matching.isEmpty) return 0.0;
+    final sum = matching.fold<double>(
+      0.0,
+      (acc, t) => acc + computeTopicProgress(t, completedIds, completedSteps),
+    );
+    return (sum / matching.length).clamp(0.0, 1.0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -42,9 +57,11 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
     final topics = ref.watch(learningTopicsProvider);
     final bookmarkedIds = ref.watch(bookmarkedTopicIdsProvider);
     final completedIds = ref.watch(completedTopicIdsProvider);
+    final completedSteps = ref.watch(completedStepsProvider);
     final query = _searchController.text.trim().toLowerCase();
 
     final progress = topics.isEmpty ? 0.0 : completedIds.length / topics.length;
+    final overallPercent = (progress * 100).round();
 
     final filtered = topics.where((topic) {
       final matchesFilter = switch (_selectedFilter) {
@@ -76,7 +93,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
               AppSpacing.xxl,
             ),
             children: [
-              // Progress & bookmark banner
+              // Overall Care Library Progress Banner with percentage ring
               Container(
                 padding: const EdgeInsets.all(AppSpacing.xl),
                 decoration: BoxDecoration(
@@ -105,10 +122,32 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                             ],
                           ),
                         ),
-                        Icon(
-                          Icons.auto_stories_outlined,
-                          size: AppSpacing.iconXl,
-                          color: theme.colorScheme.tertiary,
+                        const SizedBox(width: AppSpacing.md),
+                        SizedBox(
+                          width: 58,
+                          height: 58,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              CircularProgressIndicator(
+                                value: progress,
+                                strokeWidth: 6,
+                                backgroundColor:
+                                    AppColors.white.withValues(alpha: 0.65),
+                                color: overallPercent == 100
+                                    ? palette.success
+                                    : theme.colorScheme.primary,
+                              ),
+                              Center(
+                                child: Text(
+                                  '$overallPercent%',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -119,12 +158,14 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                         value: progress,
                         minHeight: 8,
                         backgroundColor: AppColors.white.withValues(alpha: 0.6),
-                        color: theme.colorScheme.primary,
+                        color: overallPercent == 100
+                            ? palette.success
+                            : theme.colorScheme.primary,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      '${completedIds.length} of ${topics.length} guides completed',
+                      '${completedIds.length} of ${topics.length} guides completed · $overallPercent%',
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
@@ -200,7 +241,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
               ),
               const SizedBox(height: AppSpacing.xl),
 
-              // Visual 6-category browse cards when showing All
+              // Visual 6-category browse cards with mini progress bars
               if (_selectedFilter == 'All' && query.isEmpty) ...[
                 Text(
                   'Browse Categories',
@@ -224,6 +265,12 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                             width: tileWidth,
                             child: _CategoryTile(
                               category: category,
+                              progress: _categoryProgress(
+                                category,
+                                topics,
+                                completedIds,
+                                completedSteps,
+                              ),
                               onTap: () => setState(
                                 () => _selectedFilter = category.label,
                               ),
@@ -308,6 +355,11 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                                 topic: topic,
                                 isBookmarked: bookmarkedIds.contains(topic.id),
                                 isCompleted: completedIds.contains(topic.id),
+                                progress: computeTopicProgress(
+                                  topic,
+                                  completedIds,
+                                  completedSteps,
+                                ),
                                 onToggleBookmark: () => ref
                                     .read(bookmarkedTopicIdsProvider.notifier)
                                     .toggle(topic.id),
@@ -328,6 +380,11 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                             isBookmarked:
                                 bookmarkedIds.contains(filtered[i].id),
                             isCompleted: completedIds.contains(filtered[i].id),
+                            progress: computeTopicProgress(
+                              filtered[i],
+                              completedIds,
+                              completedSteps,
+                            ),
                             onToggleBookmark: () => ref
                                 .read(bookmarkedTopicIdsProvider.notifier)
                                 .toggle(filtered[i].id),
@@ -353,21 +410,24 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
 class _CategoryTile extends StatelessWidget {
   const _CategoryTile({
     required this.category,
+    required this.progress,
     required this.onTap,
   });
 
   final LearningCategory category;
+  final double progress;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final percent = (progress * 100).round();
 
     return Card(
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          height: 118,
+          height: 124,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -385,8 +445,30 @@ class _CategoryTile extends StatelessWidget {
                     end: Alignment.bottomCenter,
                     colors: [
                       AppColors.darkCocoa.withValues(alpha: 0.25),
-                      AppColors.darkCocoa.withValues(alpha: 0.82),
+                      AppColors.darkCocoa.withValues(alpha: 0.85),
                     ],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: AppSpacing.sm,
+                right: AppSpacing.sm,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.darkCocoa.withValues(alpha: 0.65),
+                    borderRadius: AppSpacing.chipRadius,
+                  ),
+                  child: Text(
+                    '$percent%',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: AppColors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 10,
+                    ),
                   ),
                 ),
               ),
@@ -410,13 +492,14 @@ class _CategoryTile extends StatelessWidget {
                         color: AppColors.white,
                       ),
                     ),
-                    Text(
-                      category.description,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: AppColors.warmCream.withValues(alpha: 0.88),
-                        fontSize: 10,
+                    const SizedBox(height: AppSpacing.xs),
+                    ClipRRect(
+                      borderRadius: AppSpacing.chipRadius,
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 4,
+                        backgroundColor: AppColors.white.withValues(alpha: 0.3),
+                        color: AppColors.dustyPeach,
                       ),
                     ),
                   ],

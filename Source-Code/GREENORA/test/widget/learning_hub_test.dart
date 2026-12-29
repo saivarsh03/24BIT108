@@ -6,12 +6,17 @@ import 'package:greenora/app/router/app_router.dart';
 import 'package:greenora/app/router/app_routes.dart';
 import 'package:greenora/models/learning_topic.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/test_pump.dart';
 
 void main() {
   setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
   });
 
   Future<void> openLearn(WidgetTester tester) async {
@@ -42,7 +47,7 @@ void main() {
     expect(find.text('1 guide'), findsOneWidget);
   });
 
-  testWidgets('opens topic details, toggles checklist, and marks complete',
+  testWidgets('tracks step percentages and persists completed topics locally',
       (tester) async {
     await openLearn(tester);
 
@@ -56,8 +61,10 @@ void main() {
     await tester.tap(guideTitle);
     await pumpFrames(tester, duration: const Duration(milliseconds: 500));
 
-    expect(find.text('The 3:1 Brown-to-Green Ratio'), findsOneWidget);
+    expect(find.text('Lesson Progress'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
 
+    // Check first step -> updates live to 25%
     await tester.scrollUntilVisible(
       find.text('Chop large scraps into bite-sized pieces'),
       250,
@@ -68,18 +75,23 @@ void main() {
     await tester.tap(find.text('Chop large scraps into bite-sized pieces'));
     await pumpFrames(tester);
 
-    await tester.tap(find.text('Mark as Complete'));
-    await pumpFrames(tester);
-    expect(find.text('Completed'), findsOneWidget);
-
-    // Return to Learning Hub and confirm progress incremented
-    await tester.tap(find.byTooltip('Back'));
-    await pumpFrames(tester, duration: const Duration(milliseconds: 500));
     await tester.scrollUntilVisible(
-      find.textContaining('1 of 8 guides completed'),
+      find.text('25%'),
       -250,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.textContaining('1 of 8 guides completed'), findsOneWidget);
+    expect(find.text('25%'), findsOneWidget);
+
+    // Complete entire topic -> 100%
+    await tester.tap(find.text('Mark as Complete'));
+    await pumpFrames(tester);
+    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+
+    // Simulate full app restart with brand-new ProviderScope
+    await tester.pumpWidget(const SizedBox.shrink());
+    await openLearn(tester);
+
+    expect(find.textContaining('1 of 8 guides completed · 13%'), findsOneWidget);
   });
 }

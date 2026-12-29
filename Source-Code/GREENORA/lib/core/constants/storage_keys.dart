@@ -11,4 +11,10 @@ abstract final class StorageKeys {
   static const String preferences = 'greenora.preferences';
   static const String communityLikes = 'greenora.community_liked_post_ids';
   static const String communityComments = 'greenora.community_added_comments';
+  static const String learningCompletedTopics =
+      'greenora.learning_completed_topics';
+  static const String learningCompletedSteps =
+      'greenora.learning_completed_steps';
+  static const String learningBookmarkedTopics =
+      'greenora.learning_bookmarked_topics';
 }

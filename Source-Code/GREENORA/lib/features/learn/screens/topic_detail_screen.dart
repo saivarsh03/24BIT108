@@ -7,9 +7,9 @@ import '../../../core/widgets/media/greenora_image.dart';
 import '../../../models/learning_topic.dart';
 import '../../../providers/learning_provider.dart';
 
-/// Full topic details screen with hero photo, structured sections,
-/// interactive checklist, pro tip, bookmarking, and completion toggle.
-class TopicDetailScreen extends ConsumerStatefulWidget {
+/// Full topic details screen with hero photo, step-by-step lessons,
+/// persisted completion tracking, progress percentage, pro tip, and bookmarking.
+class TopicDetailScreen extends ConsumerWidget {
   const TopicDetailScreen({
     super.key,
     required this.topicId,
@@ -18,21 +18,14 @@ class TopicDetailScreen extends ConsumerStatefulWidget {
   final String topicId;
 
   @override
-  ConsumerState<TopicDetailScreen> createState() => _TopicDetailScreenState();
-}
-
-class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> {
-  final Set<int> _checkedSteps = {};
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final palette = theme.extension<GreenoraPalette>()!;
     final topics = ref.watch(learningTopicsProvider);
 
     LearningTopic? topic;
     for (final item in topics) {
-      if (item.id == widget.topicId) {
+      if (item.id == topicId) {
         topic = item;
         break;
       }
@@ -67,10 +60,20 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> {
     }
 
     final current = topic;
+    final completedTopics = ref.watch(completedTopicIdsProvider);
+    final completedStepsMap = ref.watch(completedStepsProvider);
     final isBookmarked =
         ref.watch(bookmarkedTopicIdsProvider).contains(current.id);
-    final isCompleted =
-        ref.watch(completedTopicIdsProvider).contains(current.id);
+    final isCompleted = completedTopics.contains(current.id);
+    final checkedSteps = completedStepsMap[current.id] ?? const <int>{};
+    final totalSteps = current.checklistSteps.length;
+    final progress = computeTopicProgress(
+      current,
+      completedTopics,
+      completedStepsMap,
+    );
+    final percent = (progress * 100).round();
+    final completedStepCount = isCompleted ? totalSteps : checkedSteps.length;
 
     return Scaffold(
       body: CustomScrollView(
@@ -181,10 +184,58 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> {
                       Text(current.title, style: theme.textTheme.displaySmall),
                       const SizedBox(height: AppSpacing.sm),
                       Text(current.summary, style: theme.textTheme.bodyLarge),
+                      const SizedBox(height: AppSpacing.lg),
+
+                      // Live Topic Progress Bar & Percentage
+                      Card(
+                        color: palette.creamSurface,
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    'Lesson Progress',
+                                    style: theme.textTheme.titleSmall,
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    '$percent%',
+                                    style: theme.textTheme.titleMedium?.copyWith(
+                                      color: isCompleted
+                                          ? palette.success
+                                          : palette.terracottaAccent,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              ClipRRect(
+                                borderRadius: AppSpacing.chipRadius,
+                                child: LinearProgressIndicator(
+                                  value: progress,
+                                  minHeight: 8,
+                                  backgroundColor: palette.peachContainer,
+                                  color: isCompleted
+                                      ? palette.success
+                                      : theme.colorScheme.primary,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                '$completedStepCount of $totalSteps steps completed',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: AppSpacing.xxl),
 
                       // Structured guide sections
-                      for (final section in current.sections) ...[
+                      for (var i = 0; i < current.sections.length; i++) ...[
                         Card(
                           child: Padding(
                             padding: AppSpacing.cardPadding,
@@ -192,12 +243,20 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  section.heading,
+                                  'Lesson ${i + 1}',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: palette.terracottaAccent,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.xxs),
+                                Text(
+                                  current.sections[i].heading,
                                   style: theme.textTheme.titleLarge,
                                 ),
                                 const SizedBox(height: AppSpacing.sm),
                                 Text(
-                                  section.content,
+                                  current.sections[i].content,
                                   style: theme.textTheme.bodyLarge,
                                 ),
                               ],
@@ -209,41 +268,77 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> {
 
                       const SizedBox(height: AppSpacing.lg),
                       Text(
-                        'Action Checklist',
+                        'Step-by-Step Checklist',
                         style: theme.textTheme.headlineSmall,
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Card(
                         child: Column(
                           children: [
-                            for (var i = 0;
-                                i < current.checklistSteps.length;
-                                i++) ...[
-                              CheckboxListTile(
-                                value: _checkedSteps.contains(i),
-                                activeColor: AppColors.terracotta,
-                                onChanged: (checked) {
-                                  setState(() {
-                                    if (checked == true) {
-                                      _checkedSteps.add(i);
-                                    } else {
-                                      _checkedSteps.remove(i);
-                                    }
-                                  });
+                            for (var i = 0; i < totalSteps; i++) ...[
+                              Builder(
+                                builder: (context) {
+                                  final stepDone =
+                                      isCompleted || checkedSteps.contains(i);
+                                  return CheckboxListTile(
+                                    value: stepDone,
+                                    activeColor: palette.success,
+                                    onChanged: (_) {
+                                      ref
+                                          .read(
+                                            completedStepsProvider.notifier,
+                                          )
+                                          .toggleStep(
+                                            topicId: current.id,
+                                            stepIndex: i,
+                                            totalSteps: totalSteps,
+                                          );
+                                      if (isCompleted) {
+                                        ref
+                                            .read(
+                                              completedTopicIdsProvider
+                                                  .notifier,
+                                            )
+                                            .setCompleted(
+                                              current.id,
+                                              completed: false,
+                                            );
+                                      }
+                                    },
+                                    secondary: CircleAvatar(
+                                      radius: 14,
+                                      backgroundColor: stepDone
+                                          ? palette.success
+                                          : palette.peachContainer,
+                                      child: stepDone
+                                          ? const Icon(
+                                              Icons.check_rounded,
+                                              size: 16,
+                                              color: AppColors.white,
+                                            )
+                                          : Text(
+                                              '${i + 1}',
+                                              style: theme
+                                                  .textTheme.labelSmall
+                                                  ?.copyWith(
+                                                color: AppColors.darkCocoa,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                    ),
+                                    title: Text(
+                                      current.checklistSteps[i],
+                                      style:
+                                          theme.textTheme.bodyLarge?.copyWith(
+                                        decoration: stepDone
+                                            ? TextDecoration.lineThrough
+                                            : null,
+                                      ),
+                                    ),
+                                  );
                                 },
-                                title: Text(
-                                  current.checklistSteps[i],
-                                  style: theme.textTheme.bodyLarge?.copyWith(
-                                    decoration: _checkedSteps.contains(i)
-                                        ? TextDecoration.lineThrough
-                                        : null,
-                                  ),
-                                ),
-                                controlAffinity:
-                                    ListTileControlAffinity.leading,
                               ),
-                              if (i != current.checklistSteps.length - 1)
-                                const Divider(),
+                              if (i != totalSteps - 1) const Divider(),
                             ],
                           ],
                         ),
@@ -304,9 +399,14 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> {
           ),
           child: isCompleted
               ? OutlinedButton.icon(
-                  onPressed: () => ref
-                      .read(completedTopicIdsProvider.notifier)
-                      .toggle(current.id),
+                  onPressed: () {
+                    ref
+                        .read(completedTopicIdsProvider.notifier)
+                        .setCompleted(current.id, completed: false);
+                    ref
+                        .read(completedStepsProvider.notifier)
+                        .clearSteps(current.id);
+                  },
                   icon: Icon(
                     Icons.check_circle_rounded,
                     color: palette.success,
@@ -316,8 +416,11 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> {
               : ElevatedButton.icon(
                   onPressed: () {
                     ref
+                        .read(completedStepsProvider.notifier)
+                        .markAllSteps(current.id, totalSteps);
+                    ref
                         .read(completedTopicIdsProvider.notifier)
-                        .toggle(current.id);
+                        .setCompleted(current.id, completed: true);
                     ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
                       ..showSnackBar(
