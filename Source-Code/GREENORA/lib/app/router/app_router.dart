@@ -1,84 +1,126 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme.dart';
+import '../../providers/theme_provider.dart';
 import 'app_routes.dart';
 
-/// Root router configuration. Feature routes will be wired here after approval.
+/// Root router configuration. Feature routes will be wired in Milestone 3.
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.setup,
   routes: [
     GoRoute(
       path: AppRoutes.setup,
       name: 'setup',
-      builder: (context, state) => const _SetupPlaceholderPage(),
+      builder: (context, state) => const _ThemePreviewPage(),
     ),
   ],
 );
 
-/// Minimal bootstrap placeholder verifying theme, typography, and routing.
-class _SetupPlaceholderPage extends StatelessWidget {
-  const _SetupPlaceholderPage();
+/// Temporary bootstrap screen demonstrating GREENORA Material 3 light & dark themes.
+class _ThemePreviewPage extends ConsumerWidget {
+  const _ThemePreviewPage();
 
   @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<GreenoraPalette>()!;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
+      appBar: AppBar(
+        title: const Text(AppConstants.appName),
+        actions: [
+          IconButton(
+            tooltip: isDark ? 'Switch to light theme' : 'Switch to dark theme',
+            onPressed: () =>
+                ref.read(themeModeProvider.notifier).toggle(theme.brightness),
+            icon: Icon(
+              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppConstants.spaceLg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
+        child: SingleChildScrollView(
+          padding: AppSpacing.screenPadding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: AppSpacing.md),
+              Center(
+                child: Container(
                   width: 72,
                   height: 72,
                   decoration: BoxDecoration(
-                    color: AppColors.dustyPeachLight,
-                    borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+                    color: palette.peachContainer,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.eco_outlined,
-                    size: 36,
-                    color: AppColors.terracotta,
+                    size: AppSpacing.iconXl,
+                    color: palette.terracottaAccent,
                   ),
                 ),
-                const SizedBox(height: AppConstants.spaceLg),
-                Text(
-                  AppConstants.appName,
-                  style: textTheme.displaySmall,
-                ),
-                const SizedBox(height: AppConstants.spaceSm),
-                Text(
-                  AppConstants.appTagline,
-                  textAlign: TextAlign.center,
-                  style: textTheme.bodyLarge,
-                ),
-                const SizedBox(height: AppConstants.spaceLg),
-                const _PalettePreviewRow(),
-                const SizedBox(height: AppConstants.spaceLg),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppConstants.spaceMd,
-                    vertical: AppConstants.spaceSm,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                AppConstants.appName,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.displaySmall,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                AppConstants.appTagline,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+              Card(
+                child: Padding(
+                  padding: AppSpacing.cardPadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Brand Palette', style: theme.textTheme.titleMedium),
+                      const SizedBox(height: AppSpacing.md),
+                      const _PalettePreviewRow(),
+                      const SizedBox(height: AppSpacing.lg),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: [
+                          const Chip(label: Text('Terracotta')),
+                          Chip(
+                            backgroundColor: palette.plumContainer,
+                            label: const Text('Muted Plum'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  decoration: BoxDecoration(
-                    color: AppColors.mutedPlumLight,
-                    borderRadius: BorderRadius.circular(AppConstants.radiusPill),
-                  ),
-                  child: Text(
-                    'Project setup ready — awaiting feature implementation approval',
-                    textAlign: TextAlign.center,
-                    style: textTheme.labelMedium?.copyWith(
-                      color: AppColors.mutedPlum,
-                    ),
-                  ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              ElevatedButton.icon(
+                onPressed: () =>
+                    ref.read(themeModeProvider.notifier).toggle(theme.brightness),
+                icon: Icon(
+                  isDark ? Icons.wb_sunny_outlined : Icons.nights_stay_outlined,
+                ),
+                label: Text(
+                  isDark ? 'Preview Light Theme' : 'Preview Dark Theme',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              OutlinedButton.icon(
+                onPressed: () {},
+                icon: const Icon(Icons.local_florist_outlined),
+                label: const Text('Material 3 Ready'),
+              ),
+            ],
           ),
         ),
       ),
@@ -89,30 +131,47 @@ class _SetupPlaceholderPage extends StatelessWidget {
 class _PalettePreviewRow extends StatelessWidget {
   const _PalettePreviewRow();
 
-  static const List<Color> _swatches = [
-    AppColors.terracotta,
-    AppColors.dustyPeach,
-    AppColors.warmCreamDeep,
-    AppColors.mutedPlum,
-    AppColors.darkCocoa,
-    AppColors.white,
+  static const List<({String label, Color color})> _swatches = [
+    (label: 'Terracotta', color: AppColors.terracotta),
+    (label: 'Peach', color: AppColors.dustyPeach),
+    (label: 'Cream', color: AppColors.warmCream),
+    (label: 'Plum', color: AppColors.mutedPlum),
+    (label: 'Cocoa', color: AppColors.darkCocoa),
+    (label: 'White', color: AppColors.white),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<GreenoraPalette>()!;
+
     return Wrap(
-      spacing: AppConstants.spaceSm,
-      runSpacing: AppConstants.spaceSm,
-      alignment: WrapAlignment.center,
+      spacing: AppSpacing.md,
+      runSpacing: AppSpacing.md,
       children: [
-        for (final color in _swatches)
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.border),
+        for (final swatch in _swatches)
+          SizedBox(
+            width: 56,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: swatch.color,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: palette.border),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  swatch.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall,
+                ),
+              ],
             ),
           ),
       ],
