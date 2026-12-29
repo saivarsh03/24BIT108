@@ -12,6 +12,8 @@ abstract final class AppRoutes {
   static String gardenDetailPath(String id) => '/garden/$id';
   static const String gardensMap = '/map';
   static const String createPost = '/community/create';
+  static const String topicDetail = '/learn/:id';
+  static String topicDetailPath(String id) => '/learn/$id';
 
   // Reserved secondary & flow routes
   static const String splash = '/splash';

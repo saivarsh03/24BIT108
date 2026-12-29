@@ -6,6 +6,7 @@ import '../../features/explore/screens/explore_screen.dart';
 import '../../features/explore/screens/garden_detail_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/learn/screens/learn_screen.dart';
+import '../../features/learn/screens/topic_detail_screen.dart';
 import '../../features/nurseries/screens/gardens_map_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import 'app_routes.dart';
@@ -84,6 +85,14 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.createPost,
       name: 'createPost',
       builder: (context, state) => const CreatePostScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.topicDetail,
+      name: 'topicDetail',
+      builder: (context, state) {
+        final topicId = state.pathParameters['id'] ?? '';
+        return TopicDetailScreen(topicId: topicId);
+      },
     ),
   ],
 );

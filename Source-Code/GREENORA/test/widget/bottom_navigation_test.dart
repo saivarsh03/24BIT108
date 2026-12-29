@@ -113,8 +113,25 @@ void main() {
     // Bookmark first guide on Learn.
     await tester.tap(find.descendant(of: navBar, matching: find.text('Learn')));
     await pumpFrames(tester);
-    await tester.tap(find.byTooltip('Bookmark guide').first);
+    final learnScroll = find.descendant(
+      of: find.byKey(const PageStorageKey<String>('learn_scroll')),
+      matching: find.byType(Scrollable),
+    ).first;
+    await tester.scrollUntilVisible(
+      find.text('Featured Guides'),
+      250,
+      scrollable: learnScroll,
+    );
+    final bookmarkBtn = find.byTooltip('Bookmark guide').first;
+    await tester.ensureVisible(bookmarkBtn);
     await pumpFrames(tester);
+    await tester.tap(bookmarkBtn);
+    await pumpFrames(tester);
+    await tester.scrollUntilVisible(
+      find.text('1 guide(s) bookmarked for quick reading.'),
+      -250,
+      scrollable: learnScroll,
+    );
     expect(
       find.text('1 guide(s) bookmarked for quick reading.'),
       findsOneWidget,
