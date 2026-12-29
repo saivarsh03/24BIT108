@@ -1,7 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router/app_routes.dart';
 import '../../../core/theme/theme.dart';
+import '../../../providers/events_provider.dart';
+import '../../../providers/gardens_provider.dart';
+import '../../../providers/learning_provider.dart';
 import '../../../providers/theme_provider.dart';
 
 /// Profile tab screen for member overview, preferences, and theme mode.
@@ -13,6 +18,9 @@ class ProfileScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final palette = theme.extension<GreenoraPalette>()!;
     final themeMode = ref.watch(themeModeProvider);
+    final registeredCount = ref.watch(rsvpEventIdsProvider).length;
+    final favoriteCount = ref.watch(favoriteGardenIdsProvider).length;
+    final completedGuides = ref.watch(completedTopicIdsProvider).length;
 
     return Scaffold(
       appBar: AppBar(
@@ -97,25 +105,35 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          const Card(
+          Card(
             child: Column(
               children: [
                 ListTile(
-                  leading: Icon(Icons.favorite_border_rounded),
-                  title: Text('Saved Plants'),
-                  trailing: Icon(Icons.chevron_right_rounded),
+                  leading: const Icon(Icons.event_available_outlined),
+                  title: Text('Registered Events ($registeredCount)'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push(AppRoutes.events),
                 ),
-                Divider(),
+                const Divider(),
                 ListTile(
-                  leading: Icon(Icons.location_on_outlined),
-                  title: Text('Partner Nurseries'),
-                  trailing: Icon(Icons.chevron_right_rounded),
+                  leading: const Icon(Icons.favorite_border_rounded),
+                  title: Text('Favorite Gardens ($favoriteCount)'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.go(AppRoutes.explore),
                 ),
-                Divider(),
+                const Divider(),
                 ListTile(
-                  leading: Icon(Icons.notifications_none_rounded),
-                  title: Text('Care Reminders'),
-                  trailing: Icon(Icons.chevron_right_rounded),
+                  leading: const Icon(Icons.auto_stories_outlined),
+                  title: Text('Completed Guides ($completedGuides)'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.go(AppRoutes.learn),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.map_outlined),
+                  title: const Text('Garden Map'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push(AppRoutes.gardensMap),
                 ),
               ],
             ),

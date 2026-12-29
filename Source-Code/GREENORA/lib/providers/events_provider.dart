@@ -1,7 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/garden_photos.dart';
 import '../models/gardening_event.dart';
+import '../services/events_storage_service.dart';
+
+/// Injectable storage provider for registered event persistence.
+final eventsStorageServiceProvider = Provider<EventsStorageService>((ref) {
+  return const SharedPrefsEventsStorageService();
+});
 
 /// Curated list of upcoming and completed gardening events & workshops.
 final gardeningEventsProvider = Provider<List<GardeningEvent>>((ref) {
@@ -107,16 +115,49 @@ final gardeningEventsProvider = Provider<List<GardeningEvent>>((ref) {
   ];
 });
 
-/// Tracks upcoming event IDs the user has RSVP'd to.
+/// Tracks registered upcoming event IDs with local `SharedPreferences` persistence.
 class RsvpEventsNotifier extends Notifier<Set<String>> {
+  bool _touched = false;
+
   @override
-  Set<String> build() => {'evt_1'};
+  Set<String> build() {
+    _touched = false;
+    unawaited(_hydrate());
+    return {};
+  }
+
+  Future<void> _hydrate() async {
+    final saved =
+        await ref.read(eventsStorageServiceProvider).loadRegisteredEventIds();
+    if (!ref.mounted || _touched) return;
+    if (saved.isNotEmpty) {
+      state = saved;
+    }
+  }
+
+  void register(String eventId) {
+    _touched = true;
+    final next = {...state, eventId};
+    state = next;
+    unawaited(
+      ref.read(eventsStorageServiceProvider).saveRegisteredEventIds(next),
+    );
+  }
+
+  void cancel(String eventId) {
+    _touched = true;
+    final next = {...state}..remove(eventId);
+    state = next;
+    unawaited(
+      ref.read(eventsStorageServiceProvider).saveRegisteredEventIds(next),
+    );
+  }
 
   void toggle(String eventId) {
     if (state.contains(eventId)) {
-      state = {...state}..remove(eventId);
+      cancel(eventId);
     } else {
-      state = {...state, eventId};
+      register(eventId);
     }
   }
 }

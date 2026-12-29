@@ -246,7 +246,7 @@ class EventCard extends StatelessWidget {
                                     horizontal: AppSpacing.md,
                                   ),
                                 ),
-                                child: const Text('Joined'),
+                                child: const Text('Registered'),
                               )
                             : ElevatedButton(
                                 onPressed: onToggleRsvp,
@@ -256,7 +256,7 @@ class EventCard extends StatelessWidget {
                                     horizontal: AppSpacing.md,
                                   ),
                                 ),
-                                child: const Text('RSVP'),
+                                child: const Text('Register'),
                               ),
                       ],
                     ],

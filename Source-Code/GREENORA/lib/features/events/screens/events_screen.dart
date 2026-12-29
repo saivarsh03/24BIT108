@@ -6,10 +6,39 @@ import '../../../core/widgets/media/greenora_image.dart';
 import '../../../models/gardening_event.dart';
 import '../../../providers/events_provider.dart';
 import '../widgets/event_card.dart';
+import '../widgets/event_confirmation_dialogs.dart';
 
-/// Activities & Events screen separating Upcoming and Completed events.
+/// Activities & Events screen separating Upcoming, Registered, and Completed
+/// gardening events with confirmation dialogs and local persistence.
 class EventsScreen extends ConsumerWidget {
   const EventsScreen({super.key});
+
+  Future<void> _handleToggleRegistration(
+    BuildContext context,
+    WidgetRef ref,
+    GardeningEvent event,
+  ) async {
+    final isRegistered = ref.read(rsvpEventIdsProvider).contains(event.id);
+    if (isRegistered) {
+      final confirmed = await confirmEventCancellation(context, event);
+      if (!confirmed || !context.mounted) return;
+      ref.read(rsvpEventIdsProvider.notifier).cancel(event.id);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('Cancelled registration for ${event.title}.')),
+        );
+    } else {
+      final confirmed = await confirmEventRegistration(context, event);
+      if (!confirmed || !context.mounted) return;
+      ref.read(rsvpEventIdsProvider.notifier).register(event.id);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('Registered for ${event.title}!')),
+        );
+    }
+  }
 
   void _showEventDetails(
     BuildContext context,
@@ -19,7 +48,11 @@ class EventsScreen extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => _EventDetailSheet(event: event),
+      builder: (sheetContext) => _EventDetailSheet(
+        event: event,
+        onToggleRegistration: () =>
+            _handleToggleRegistration(sheetContext, ref, event),
+      ),
     );
   }
 
@@ -27,20 +60,24 @@ class EventsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final events = ref.watch(gardeningEventsProvider);
-    final rsvpIds = ref.watch(rsvpEventIdsProvider);
+    final registeredIds = ref.watch(rsvpEventIdsProvider);
 
     final upcoming = events.where((e) => !e.isCompleted).toList();
+    final registered =
+        upcoming.where((e) => registeredIds.contains(e.id)).toList();
     final completed = events.where((e) => e.isCompleted).toList();
 
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           centerTitle: false,
-          title: Text('Activities & Events', style: theme.textTheme.headlineSmall),
+          title:
+              Text('Activities & Events', style: theme.textTheme.headlineSmall),
           bottom: TabBar(
             tabs: [
               Tab(text: 'Upcoming (${upcoming.length})'),
+              Tab(text: 'Registered (${registered.length})'),
               Tab(text: 'Completed (${completed.length})'),
             ],
           ),
@@ -49,18 +86,30 @@ class EventsScreen extends ConsumerWidget {
           children: [
             _EventListTab(
               events: upcoming,
-              rsvpIds: rsvpIds,
-              emptyMessage: 'No upcoming events scheduled right now.',
-              onToggleRsvp: (id) =>
-                  ref.read(rsvpEventIdsProvider.notifier).toggle(id),
+              registeredIds: registeredIds,
+              emptyIcon: Icons.event_available_outlined,
+              emptyTitle: 'No upcoming events',
+              emptyMessage: 'Check back soon for new workshops and swaps.',
+              onToggleRsvp: (e) => _handleToggleRegistration(context, ref, e),
+              onTapEvent: (e) => _showEventDetails(context, ref, e),
+            ),
+            _EventListTab(
+              events: registered,
+              registeredIds: registeredIds,
+              emptyIcon: Icons.bookmark_border_rounded,
+              emptyTitle: 'No registered events yet',
+              emptyMessage:
+                  'Tap Register on any upcoming activity to reserve your spot.',
+              onToggleRsvp: (e) => _handleToggleRegistration(context, ref, e),
               onTapEvent: (e) => _showEventDetails(context, ref, e),
             ),
             _EventListTab(
               events: completed,
-              rsvpIds: rsvpIds,
-              emptyMessage: 'Completed gardening events will appear here.',
-              onToggleRsvp: (id) =>
-                  ref.read(rsvpEventIdsProvider.notifier).toggle(id),
+              registeredIds: registeredIds,
+              emptyIcon: Icons.history_rounded,
+              emptyTitle: 'No completed events',
+              emptyMessage: 'Past gardening activities will appear here.',
+              onToggleRsvp: (e) => _handleToggleRegistration(context, ref, e),
               onTapEvent: (e) => _showEventDetails(context, ref, e),
             ),
           ],
@@ -73,26 +122,49 @@ class EventsScreen extends ConsumerWidget {
 class _EventListTab extends StatelessWidget {
   const _EventListTab({
     required this.events,
-    required this.rsvpIds,
+    required this.registeredIds,
+    required this.emptyIcon,
+    required this.emptyTitle,
     required this.emptyMessage,
     required this.onToggleRsvp,
     required this.onTapEvent,
   });
 
   final List<GardeningEvent> events;
-  final Set<String> rsvpIds;
+  final Set<String> registeredIds;
+  final IconData emptyIcon;
+  final String emptyTitle;
   final String emptyMessage;
-  final ValueChanged<String> onToggleRsvp;
+  final ValueChanged<GardeningEvent> onToggleRsvp;
   final ValueChanged<GardeningEvent> onTapEvent;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = theme.extension<GreenoraPalette>()!;
+
     if (events.isEmpty) {
       return Center(
         child: Padding(
           padding: AppSpacing.screenPadding,
-          child: Text(emptyMessage, style: theme.textTheme.bodyMedium),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                emptyIcon,
+                size: AppSpacing.huge,
+                color: palette.terracottaAccent,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(emptyTitle, style: theme.textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                emptyMessage,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -117,8 +189,8 @@ class _EventListTab extends StatelessWidget {
                         width: cardWidth,
                         child: EventCard(
                           event: event,
-                          isJoined: rsvpIds.contains(event.id),
-                          onToggleRsvp: () => onToggleRsvp(event.id),
+                          isJoined: registeredIds.contains(event.id),
+                          onToggleRsvp: () => onToggleRsvp(event),
                           onTap: () => onTapEvent(event),
                         ),
                       ),
@@ -136,8 +208,8 @@ class _EventListTab extends StatelessWidget {
                 final event = events[index];
                 return EventCard(
                   event: event,
-                  isJoined: rsvpIds.contains(event.id),
-                  onToggleRsvp: () => onToggleRsvp(event.id),
+                  isJoined: registeredIds.contains(event.id),
+                  onToggleRsvp: () => onToggleRsvp(event),
                   onTap: () => onTapEvent(event),
                 );
               },
@@ -150,15 +222,19 @@ class _EventListTab extends StatelessWidget {
 }
 
 class _EventDetailSheet extends ConsumerWidget {
-  const _EventDetailSheet({required this.event});
+  const _EventDetailSheet({
+    required this.event,
+    required this.onToggleRegistration,
+  });
 
   final GardeningEvent event;
+  final VoidCallback onToggleRegistration;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final palette = theme.extension<GreenoraPalette>()!;
-    final isJoined = ref.watch(rsvpEventIdsProvider).contains(event.id);
+    final isRegistered = ref.watch(rsvpEventIdsProvider).contains(event.id);
 
     return SafeArea(
       top: false,
@@ -193,6 +269,11 @@ class _EventDetailSheet extends ConsumerWidget {
                   Chip(
                     backgroundColor: palette.plumContainer,
                     label: const Text('Completed'),
+                  )
+                else if (isRegistered)
+                  Chip(
+                    backgroundColor: palette.plumContainer,
+                    label: const Text('Registered'),
                   ),
               ],
             ),
@@ -216,20 +297,16 @@ class _EventDetailSheet extends ConsumerWidget {
             Text(event.description, style: theme.textTheme.bodyLarge),
             const SizedBox(height: AppSpacing.xl),
             if (!event.isCompleted)
-              isJoined
+              isRegistered
                   ? OutlinedButton.icon(
-                      onPressed: () => ref
-                          .read(rsvpEventIdsProvider.notifier)
-                          .toggle(event.id),
-                      icon: const Icon(Icons.check_circle_outline_rounded),
-                      label: const Text('Cancel RSVP'),
+                      onPressed: onToggleRegistration,
+                      icon: const Icon(Icons.event_busy_outlined),
+                      label: const Text('Cancel Registration'),
                     )
                   : ElevatedButton.icon(
-                      onPressed: () => ref
-                          .read(rsvpEventIdsProvider.notifier)
-                          .toggle(event.id),
+                      onPressed: onToggleRegistration,
                       icon: const Icon(Icons.event_available_rounded),
-                      label: const Text('Reserve Spot'),
+                      label: const Text('Register Spot'),
                     )
             else
               OutlinedButton(

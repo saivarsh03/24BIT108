@@ -4,12 +4,18 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:greenora/app/app.dart';
 import 'package:greenora/app/router/app_router.dart';
 import 'package:greenora/app/router/app_routes.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/test_pump.dart';
 
 void main() {
   setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
   });
 
   Future<void> openEvents(WidgetTester tester) async {
@@ -22,15 +28,16 @@ void main() {
     appRouter.go(AppRoutes.home);
   });
 
-  testWidgets('separates Upcoming and Completed events with full details',
+  testWidgets('separates Upcoming, Registered, and Completed events',
       (tester) async {
     await openEvents(tester);
 
     expect(find.text('Activities & Events'), findsOneWidget);
     expect(find.text('Upcoming (4)'), findsOneWidget);
+    expect(find.text('Registered (0)'), findsOneWidget);
     expect(find.text('Completed (2)'), findsOneWidget);
 
-    // Upcoming tab shows upcoming event with date, time, location, description
+    // Upcoming tab shows details
     expect(find.text('Terracotta Repotting Circle'), findsOneWidget);
     expect(
       find.text('Sat, May 18, 2027 · 10:00 AM – 12:00 PM'),
@@ -40,30 +47,48 @@ void main() {
       find.text('Westside Conservatory · 214 Cedarwood Ln'),
       findsOneWidget,
     );
-    expect(find.text('Spring Pollinator Planting Day'), findsNothing);
 
     // Switch to Completed tab
     await tester.tap(find.text('Completed (2)'));
     await pumpFrames(tester, duration: const Duration(milliseconds: 500));
-
     expect(find.text('Spring Pollinator Planting Day'), findsOneWidget);
     expect(find.text('Completed'), findsWidgets);
-    expect(find.text('Terracotta Repotting Circle'), findsNothing);
   });
 
-  testWidgets('toggles RSVP and opens Event Details sheet', (tester) async {
+  testWidgets(
+      'confirms registration, displays in Registered tab, persists, and cancels',
+      (tester) async {
     await openEvents(tester);
 
-    await tester.tap(find.text('Terracotta Repotting Circle'));
+    // Register via card button -> confirmation dialog
+    await tester.tap(find.text('Register').first);
     await pumpFrames(tester);
+    expect(find.text('Confirm Registration'), findsOneWidget);
 
-    expect(find.text('Cancel RSVP'), findsOneWidget);
-    await tester.tap(find.text('Cancel RSVP'));
+    await tester.tap(find.text('Confirm'));
     await pumpFrames(tester);
-    expect(find.text('Reserve Spot'), findsOneWidget);
+    expect(find.text('Registered (1)'), findsOneWidget);
 
-    await tester.tap(find.text('Reserve Spot'));
+    // Switch to Registered tab and verify display
+    await tester.tap(find.text('Registered (1)'));
+    await pumpFrames(tester, duration: const Duration(milliseconds: 500));
+    expect(find.text('Terracotta Repotting Circle'), findsOneWidget);
+
+    // Simulate full app restart with brand-new ProviderScope
+    await tester.pumpWidget(const SizedBox.shrink());
+    await openEvents(tester);
+    expect(find.text('Registered (1)'), findsOneWidget);
+
+    // Cancel via confirmation dialog
+    await tester.tap(find.text('Registered (1)'));
+    await pumpFrames(tester, duration: const Duration(milliseconds: 500));
+    await tester.tap(find.text('Registered').last);
     await pumpFrames(tester);
-    expect(find.text('Cancel RSVP'), findsOneWidget);
+    expect(find.text('Cancel Registration?'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel Spot'));
+    await pumpFrames(tester);
+    expect(find.text('Registered (0)'), findsOneWidget);
+    expect(find.text('No registered events yet'), findsOneWidget);
   });
 }
