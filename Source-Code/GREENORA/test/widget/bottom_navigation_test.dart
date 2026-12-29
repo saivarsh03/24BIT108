@@ -30,10 +30,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Daily Botanical Picks'), findsOneWidget);
+    expect(find.text('Welcome to GREENORA'), findsOneWidget);
 
     // Explore tab
-    await tester.tap(find.text('Explore'));
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Explore')));
     await tester.pumpAndSettle();
     expect(
       find.descendant(of: navBar, matching: find.byIcon(Icons.home_outlined)),
@@ -46,7 +46,7 @@ void main() {
     expect(find.text('5 Curated Items'), findsOneWidget);
 
     // Community tab
-    await tester.tap(find.text('Community'));
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Community')));
     await tester.pumpAndSettle();
     expect(
       find.descendant(of: navBar, matching: find.byIcon(Icons.groups_rounded)),
@@ -55,7 +55,7 @@ void main() {
     expect(find.text('Maya Lin'), findsOneWidget);
 
     // Learn tab
-    await tester.tap(find.text('Learn'));
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Learn')));
     await tester.pumpAndSettle();
     expect(
       find.descendant(
@@ -67,7 +67,7 @@ void main() {
     expect(find.text('Care Library'), findsOneWidget);
 
     // Profile tab
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Profile')));
     await tester.pumpAndSettle();
     expect(
       find.descendant(of: navBar, matching: find.byIcon(Icons.person_rounded)),
@@ -83,22 +83,24 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final navBar = find.byType(NavigationBar);
+
     // Filter Explore to "Pet Safe" (1 item).
-    await tester.tap(find.text('Explore'));
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Explore')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, 'Pet Safe'));
     await tester.pumpAndSettle();
     expect(find.text('1 Curated Items'), findsOneWidget);
 
     // Like first post on Community.
-    await tester.tap(find.text('Community'));
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Community')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('24'));
     await tester.pumpAndSettle();
     expect(find.text('25'), findsOneWidget);
 
     // Bookmark first guide on Learn.
-    await tester.tap(find.text('Learn'));
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Learn')));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Bookmark guide').first);
     await tester.pumpAndSettle();
@@ -108,15 +110,15 @@ void main() {
     );
 
     // Switch back to Explore and Community to verify preserved state.
-    await tester.tap(find.text('Explore'));
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Explore')));
     await tester.pumpAndSettle();
     expect(find.text('1 Curated Items'), findsOneWidget);
 
-    await tester.tap(find.text('Community'));
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Community')));
     await tester.pumpAndSettle();
     expect(find.text('25'), findsOneWidget);
 
-    await tester.tap(find.text('Learn'));
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Learn')));
     await tester.pumpAndSettle();
     expect(
       find.text('1 guide(s) bookmarked for quick reading.'),

@@ -1,11 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/app_constants.dart';
+import '../../../app/router/app_routes.dart';
 import '../../../core/theme/theme.dart';
 import '../../../providers/theme_provider.dart';
+import '../widgets/announcements_section.dart';
+import '../widgets/featured_gardens_section.dart';
+import '../widgets/gardening_hero_card.dart';
+import '../widgets/home_quick_actions.dart';
+import '../widgets/home_section_header.dart';
+import '../widgets/home_stats_grid.dart';
+import '../widgets/upcoming_events_section.dart';
 
-/// Primary Home tab screen welcoming users to GREENORA.
+/// Responsive Home Dashboard with hero banner, search, stats, quick actions,
+/// featured gardens, upcoming events, and announcements.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -14,176 +23,391 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  int _selectedMood = 0;
+  final TextEditingController _searchController = TextEditingController();
+  final Set<String> _rsvpIds = {'evt_1'};
+  final Set<String> _dismissedAnnouncementIds = {};
 
-  static const List<String> _moods = [
-    'Morning Mist',
-    'Sunlit Corner',
-    'Low Light',
-    'Terracotta Pots',
-  ];
-
-  static const List<({String title, String subtitle, IconData icon})>
-      _featuredPicks = [
-    (
-      title: 'Calathea Medallion',
-      subtitle: 'Indirect light · Water every 5 days',
-      icon: Icons.spa_outlined,
-    ),
-    (
-      title: 'Terracotta Fluted Planter',
-      subtitle: 'Breathable clay · Hand-finished rim',
-      icon: Icons.yard_outlined,
-    ),
-    (
-      title: 'Olive Tree Mini',
-      subtitle: 'Bright window · Mediterranean calm',
-      icon: Icons.park_outlined,
-    ),
-    (
-      title: 'String of Pearls',
-      subtitle: 'Trailing accent · Dry soil loving',
+  static const List<DashboardStat> _stats = [
+    DashboardStat(
+      label: 'Active Plants',
+      value: '18',
+      trend: '+3 mo',
       icon: Icons.eco_outlined,
     ),
+    DashboardStat(
+      label: 'Care Streak',
+      value: '12d',
+      trend: 'Best!',
+      icon: Icons.water_drop_outlined,
+      usePlum: true,
+    ),
+    DashboardStat(
+      label: 'Gardens Saved',
+      value: '9',
+      trend: '+2 wk',
+      icon: Icons.yard_outlined,
+    ),
+    DashboardStat(
+      label: 'Events Joined',
+      value: '4',
+      trend: '1 next',
+      icon: Icons.event_available_outlined,
+      usePlum: true,
+    ),
   ];
+
+  static const List<FeaturedGarden> _gardens = [
+    FeaturedGarden(
+      id: 'g_1',
+      title: 'Clay & Sage Courtyard',
+      location: 'Westside Conservatory · 1.4 km',
+      tag: 'Featured',
+      rating: 4.9,
+      icon: Icons.park_outlined,
+      accentColor: AppColors.terracotta,
+    ),
+    FeaturedGarden(
+      id: 'g_2',
+      title: 'Plum Blossom Rooftop',
+      location: 'Arts District · 2.8 km',
+      tag: 'Community',
+      rating: 4.8,
+      icon: Icons.local_florist_outlined,
+      accentColor: AppColors.mutedPlum,
+    ),
+    FeaturedGarden(
+      id: 'g_3',
+      title: 'Sunlit Terracotta Atrium',
+      location: 'Riverfront Market · 3.6 km',
+      tag: 'Indoor',
+      rating: 4.7,
+      icon: Icons.spa_outlined,
+      accentColor: AppColors.darkCocoa,
+    ),
+  ];
+
+  static const List<GardenEvent> _events = [
+    GardenEvent(
+      id: 'evt_1',
+      title: 'Terracotta Repotting Circle',
+      month: 'May',
+      day: '18',
+      timeAndPlace: '10:00 AM · Westside Conservatory',
+      spotsLeft: 6,
+    ),
+    GardenEvent(
+      id: 'evt_2',
+      title: 'Morning Herb & Cutting Swap',
+      month: 'May',
+      day: '24',
+      timeAndPlace: '9:30 AM · Riverfront Patio',
+      spotsLeft: 11,
+    ),
+    GardenEvent(
+      id: 'evt_3',
+      title: 'Soil Blending for Tropicals',
+      month: 'Jun',
+      day: '02',
+      timeAndPlace: '4:00 PM · GREENORA Studio',
+      spotsLeft: 4,
+    ),
+  ];
+
+  static const List<HomeAnnouncement> _announcements = [
+    HomeAnnouncement(
+      id: 'ann_1',
+      badge: 'Seasonal Note',
+      title: 'Warm-weather watering shift',
+      message:
+          'Longer daylight hours mean terracotta pots dry faster—check top soil every 4–5 days.',
+      icon: Icons.wb_sunny_outlined,
+      isPlum: true,
+    ),
+    HomeAnnouncement(
+      id: 'ann_2',
+      badge: 'New Drop',
+      title: 'Hand-thrown peach planters',
+      message:
+          'A limited batch of breathable clay planters is now open for weekend studio pickup.',
+      icon: Icons.campaign_outlined,
+      isPlum: false,
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _toggleRsvp(String eventId) {
+    setState(() {
+      if (_rsvpIds.contains(eventId)) {
+        _rsvpIds.remove(eventId);
+      } else {
+        _rsvpIds.add(eventId);
+      }
+    });
+  }
+
+  void _dismissAnnouncement(String id) {
+    setState(() => _dismissedAnnouncementIds.add(id));
+  }
+
+  void _showSnack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GreenoraPalette>()!;
     final isDark = theme.brightness == Brightness.dark;
+    final query = _searchController.text.trim().toLowerCase();
+
+    final visibleGardens = query.isEmpty
+        ? _gardens
+        : _gardens
+            .where(
+              (g) =>
+                  g.title.toLowerCase().contains(query) ||
+                  g.location.toLowerCase().contains(query) ||
+                  g.tag.toLowerCase().contains(query),
+            )
+            .toList();
+
+    final visibleEvents = query.isEmpty
+        ? _events
+        : _events
+            .where(
+              (e) =>
+                  e.title.toLowerCase().contains(query) ||
+                  e.timeAndPlace.toLowerCase().contains(query),
+            )
+            .toList();
+
+    final visibleAnnouncements = _announcements
+        .where((a) => !_dismissedAnnouncementIds.contains(a.id))
+        .where(
+          (a) =>
+              query.isEmpty ||
+              a.title.toLowerCase().contains(query) ||
+              a.message.toLowerCase().contains(query),
+        )
+        .toList();
+
+    final quickActions = [
+      QuickActionItem(
+        label: 'Explore',
+        icon: Icons.explore_outlined,
+        isHighlighted: true,
+        onTap: () => context.go(AppRoutes.explore),
+      ),
+      QuickActionItem(
+        label: 'Events',
+        icon: Icons.event_outlined,
+        onTap: () => _showSnack('Showing ${_events.length} upcoming events below.'),
+      ),
+      QuickActionItem(
+        label: 'Learn',
+        icon: Icons.menu_book_outlined,
+        onTap: () => context.go(AppRoutes.learn),
+      ),
+      QuickActionItem(
+        label: 'Community',
+        icon: Icons.groups_outlined,
+        onTap: () => context.go(AppRoutes.community),
+      ),
+    ];
+
+    final hasNoResults = query.isNotEmpty &&
+        visibleGardens.isEmpty &&
+        visibleEvents.isEmpty &&
+        visibleAnnouncements.isEmpty;
 
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: false,
-        title: Text(
-          AppConstants.appName,
-          style: theme.textTheme.headlineMedium,
-        ),
-        actions: [
-          IconButton(
-            tooltip: isDark ? 'Switch to light theme' : 'Switch to dark theme',
-            onPressed: () =>
-                ref.read(themeModeProvider.notifier).toggle(theme.brightness),
-            icon: Icon(
-              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-            ),
-          ),
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: () {},
-            icon: const Icon(Icons.notifications_none_rounded),
-          ),
-        ],
-      ),
-      body: ListView(
-        key: const PageStorageKey<String>('home_scroll'),
-        padding: AppSpacing.screenPadding,
-        children: [
-          _WelcomeBanner(
-            palette: palette,
-            textTheme: theme.textTheme,
-            colorScheme: theme.colorScheme,
-          ),
-          const SizedBox(height: AppSpacing.xxl),
-          Text('Browse by Mood', style: theme.textTheme.titleLarge),
-          const SizedBox(height: AppSpacing.md),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: ListView(
+              key: const PageStorageKey<String>('home_scroll'),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.xxl,
+              ),
               children: [
-                for (var i = 0; i < _moods.length; i++) ...[
-                  ChoiceChip(
-                    label: Text(_moods[i]),
-                    selected: _selectedMood == i,
-                    onSelected: (_) => setState(() => _selectedMood = i),
+                // Welcome message & header actions
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Good morning, Gardener',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: palette.terracottaAccent,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(
+                            'Welcome to GREENORA',
+                            style: theme.textTheme.headlineLarge,
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: isDark
+                          ? 'Switch to light theme'
+                          : 'Switch to dark theme',
+                      onPressed: () => ref
+                          .read(themeModeProvider.notifier)
+                          .toggle(theme.brightness),
+                      icon: Icon(
+                        isDark
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Notifications',
+                      onPressed: () => _showSnack('You are all caught up!'),
+                      icon: Badge(
+                        backgroundColor: theme.colorScheme.primary,
+                        smallSize: 8,
+                        child: const Icon(Icons.notifications_none_rounded),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.lg),
+
+                // Search bar
+                TextField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Search gardens, events, or studio updates',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: query.isNotEmpty
+                        ? IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {});
+                            },
+                            icon: const Icon(Icons.close_rounded),
+                          )
+                        : null,
                   ),
-                  if (i != _moods.length - 1)
-                    const SizedBox(width: AppSpacing.sm),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+
+                if (query.isEmpty) ...[
+                  // Gardening hero image banner
+                  GardeningHeroCard(
+                    onExploreTap: () => context.go(AppRoutes.explore),
+                  ),
+                  const SizedBox(height: AppSpacing.xxl),
+
+                  // Quick actions
+                  const HomeSectionHeader(title: 'Quick Actions'),
+                  const SizedBox(height: AppSpacing.md),
+                  HomeQuickActions(actions: quickActions),
+                  const SizedBox(height: AppSpacing.xxl),
+
+                  // Statistics
+                  const HomeSectionHeader(title: 'Garden Snapshot'),
+                  const SizedBox(height: AppSpacing.md),
+                  const HomeStatsGrid(stats: _stats),
+                  const SizedBox(height: AppSpacing.xxl),
+                ],
+
+                if (hasNoResults)
+                  Card(
+                    child: Padding(
+                      padding: AppSpacing.cardPadding,
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.search_off_rounded,
+                            size: AppSpacing.iconXl,
+                            color: palette.terracottaAccent,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            'No dashboard matches for "$query"',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          TextButton(
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {});
+                            },
+                            child: const Text('Reset Search'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                // Featured gardens
+                if (visibleGardens.isNotEmpty) ...[
+                  HomeSectionHeader(
+                    title: 'Featured Gardens',
+                    actionLabel: 'See all',
+                    onActionTap: () => context.go(AppRoutes.explore),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  FeaturedGardensSection(
+                    gardens: visibleGardens,
+                    onGardenTap: (garden) =>
+                        _showSnack('Opening ${garden.title}'),
+                  ),
+                  const SizedBox(height: AppSpacing.xxl),
+                ],
+
+                // Upcoming events
+                if (visibleEvents.isNotEmpty) ...[
+                  HomeSectionHeader(
+                    title: 'Upcoming Events',
+                    actionLabel: '${_rsvpIds.length} joined',
+                    onActionTap: () => _showSnack(
+                      'You have RSVP’d to ${_rsvpIds.length} upcoming event(s).',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  UpcomingEventsSection(
+                    events: visibleEvents,
+                    rsvpIds: _rsvpIds,
+                    onToggleRsvp: _toggleRsvp,
+                  ),
+                  const SizedBox(height: AppSpacing.xxl),
+                ],
+
+                // Announcements
+                if (visibleAnnouncements.isNotEmpty) ...[
+                  const HomeSectionHeader(title: 'Announcements'),
+                  const SizedBox(height: AppSpacing.md),
+                  AnnouncementsSection(
+                    announcements: visibleAnnouncements,
+                    onDismiss: _dismissAnnouncement,
+                  ),
                 ],
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.xxl),
-          Text('Daily Botanical Picks', style: theme.textTheme.titleLarge),
-          const SizedBox(height: AppSpacing.md),
-          for (final pick in _featuredPicks) ...[
-            Card(
-              child: ListTile(
-                leading: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: palette.peachContainer,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  ),
-                  child: Icon(pick.icon, color: palette.terracottaAccent),
-                ),
-                title: Text(pick.title),
-                subtitle: Text(pick.subtitle),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () {},
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _WelcomeBanner extends StatelessWidget {
-  const _WelcomeBanner({
-    required this.palette,
-    required this.textTheme,
-    required this.colorScheme,
-  });
-
-  final GreenoraPalette palette;
-  final TextTheme textTheme;
-  final ColorScheme colorScheme;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        color: palette.peachContainer,
-        borderRadius: AppSpacing.cardRadius,
-        border: Border.all(color: palette.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.xs,
-            ),
-            decoration: BoxDecoration(
-              color: palette.plumContainer,
-              borderRadius: AppSpacing.chipRadius,
-            ),
-            child: Text(
-              'Seasonal Ritual',
-              style: textTheme.labelSmall?.copyWith(
-                color: colorScheme.onSurface,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'Warm botanical living, thoughtfully curated.',
-            style: textTheme.headlineMedium,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Track watering days, discover hardy indoor greens, and connect with local growers.',
-            style: textTheme.bodyMedium,
-          ),
-        ],
+        ),
       ),
     );
   }
