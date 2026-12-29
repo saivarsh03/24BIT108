@@ -30,6 +30,35 @@ class PostComment {
     if (parts.length == 1) return parts.first[0].toUpperCase();
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'authorName': authorName,
+        'text': text,
+        'createdAt': createdAt.toIso8601String(),
+      };
+
+  static PostComment? tryFromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['id'];
+    final authorName = raw['authorName'];
+    final text = raw['text'];
+    final createdAtRaw = raw['createdAt'];
+    if (id is! String ||
+        authorName is! String ||
+        text is! String ||
+        createdAtRaw is! String) {
+      return null;
+    }
+    final parsedDate = DateTime.tryParse(createdAtRaw);
+    if (parsedDate == null) return null;
+    return PostComment(
+      id: id,
+      authorName: authorName,
+      text: text,
+      createdAt: parsedDate,
+    );
+  }
 }
 
 /// Immutable social feed entry representing a gardening post or announcement.

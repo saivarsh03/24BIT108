@@ -1,14 +1,172 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/garden_photos.dart';
 import '../models/community_post.dart';
+import '../services/community_storage_service.dart';
 
-/// Manages social community posts, announcements, likes, and live comments.
+/// Injectable storage provider for likes and comments persistence.
+final communityStorageServiceProvider = Provider<CommunityStorageService>((ref) {
+  return const SharedPrefsCommunityStorageService();
+});
+
+/// Manages social community posts, announcements, likes, and live comments,
+/// updating counts immediately and persisting interactions locally.
 class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
+  final Set<String> _likedPostIds = {};
+  final Set<String> _touchedLikeIds = {};
+  final Map<String, List<PostComment>> _addedCommentsByPost = {};
+
   @override
   List<CommunityPost> build() {
+    _likedPostIds.clear();
+    _touchedLikeIds.clear();
+    _addedCommentsByPost.clear();
+
+    final seeded = _buildSeededPosts();
+    unawaited(_hydrateInteractions());
+    return seeded;
+  }
+
+  Future<void> _hydrateInteractions() async {
+    final storage = ref.read(communityStorageServiceProvider);
+    final persisted = await storage.load();
+    if (!ref.mounted) return;
+
+    for (final postId in persisted.likedPostIds) {
+      if (!_touchedLikeIds.contains(postId)) {
+        _likedPostIds.add(postId);
+      }
+    }
+
+    for (final entry in persisted.addedCommentsByPost.entries) {
+      final existing = _addedCommentsByPost[entry.key] ?? const <PostComment>[];
+      final existingIds = existing.map((c) => c.id).toSet();
+      final merged = <PostComment>[
+        ...entry.value.where((c) => !existingIds.contains(c.id)),
+        ...existing,
+      ];
+      _addedCommentsByPost[entry.key] = merged;
+    }
+
+    state = [
+      for (final post in state) _applyPersistedState(post),
+    ];
+  }
+
+  CommunityPost _applyPersistedState(CommunityPost post) {
+    final shouldBeLiked = _likedPostIds.contains(post.id);
+    final likeDelta = shouldBeLiked == post.isLiked
+        ? 0
+        : (shouldBeLiked ? 1 : -1);
+
+    final existingCommentIds = post.comments.map((c) => c.id).toSet();
+    final extraComments = (_addedCommentsByPost[post.id] ?? const <PostComment>[])
+        .where((c) => !existingCommentIds.contains(c.id))
+        .toList();
+
+    if (likeDelta == 0 && extraComments.isEmpty) {
+      return post;
+    }
+
+    return post.copyWith(
+      isLiked: shouldBeLiked,
+      likeCount: post.likeCount + likeDelta,
+      comments: [...post.comments, ...extraComments],
+    );
+  }
+
+  void toggleLike(String postId) {
+    _touchedLikeIds.add(postId);
+    final nowLiked = !_likedPostIds.contains(postId);
+    if (nowLiked) {
+      _likedPostIds.add(postId);
+    } else {
+      _likedPostIds.remove(postId);
+    }
+
+    state = [
+      for (final post in state)
+        if (post.id == postId)
+          post.copyWith(
+            isLiked: nowLiked,
+            likeCount: post.likeCount + (nowLiked ? 1 : -1),
+          )
+        else
+          post,
+    ];
+
+    unawaited(
+      ref.read(communityStorageServiceProvider).saveLikedPostIds(
+            Set<String>.from(_likedPostIds),
+          ),
+    );
+  }
+
+  void addComment(String postId, String text, {String authorName = 'You'}) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+
+    final newComment = PostComment(
+      id: 'c_${DateTime.now().microsecondsSinceEpoch}',
+      authorName: authorName,
+      text: trimmed,
+      createdAt: DateTime.now(),
+    );
+
+    _addedCommentsByPost.update(
+      postId,
+      (existing) => [...existing, newComment],
+      ifAbsent: () => [newComment],
+    );
+
+    state = [
+      for (final post in state)
+        if (post.id == postId)
+          post.copyWith(comments: [...post.comments, newComment])
+        else
+          post,
+    ];
+
+    unawaited(
+      ref.read(communityStorageServiceProvider).saveAddedComments(
+            Map<String, List<PostComment>>.from(_addedCommentsByPost),
+          ),
+    );
+  }
+
+  void addPost({
+    required String title,
+    required String body,
+    required String topic,
+    GardenPhoto? photo,
+    Uint8List? localImageBytes,
+    String authorName = 'You',
+  }) {
+    final trimmedTitle = title.trim();
+    final trimmedBody = body.trim();
+    if (trimmedTitle.isEmpty || trimmedBody.isEmpty) return;
+
+    final newPost = CommunityPost(
+      id: 'post_${DateTime.now().microsecondsSinceEpoch}',
+      type: CommunityPostType.post,
+      authorName: authorName,
+      authorRole: 'GREENORA Member',
+      topic: topic,
+      title: trimmedTitle,
+      body: trimmedBody,
+      createdAt: DateTime.now(),
+      likeCount: 0,
+      photo: localImageBytes == null ? photo : null,
+      localImageBytes: localImageBytes,
+    );
+
+    state = [newPost, ...state];
+  }
+
+  List<CommunityPost> _buildSeededPosts() {
     final now = DateTime.now();
     return [
       CommunityPost(
@@ -104,68 +262,6 @@ class CommunityFeedNotifier extends Notifier<List<CommunityPost>> {
         comments: const [],
       ),
     ];
-  }
-
-  void toggleLike(String postId) {
-    state = [
-      for (final post in state)
-        if (post.id == postId)
-          post.copyWith(
-            isLiked: !post.isLiked,
-            likeCount: post.likeCount + (post.isLiked ? -1 : 1),
-          )
-        else
-          post,
-    ];
-  }
-
-  void addComment(String postId, String text, {String authorName = 'You'}) {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
-
-    final newComment = PostComment(
-      id: 'c_${DateTime.now().microsecondsSinceEpoch}',
-      authorName: authorName,
-      text: trimmed,
-      createdAt: DateTime.now(),
-    );
-
-    state = [
-      for (final post in state)
-        if (post.id == postId)
-          post.copyWith(comments: [...post.comments, newComment])
-        else
-          post,
-    ];
-  }
-
-  void addPost({
-    required String title,
-    required String body,
-    required String topic,
-    GardenPhoto? photo,
-    Uint8List? localImageBytes,
-    String authorName = 'You',
-  }) {
-    final trimmedTitle = title.trim();
-    final trimmedBody = body.trim();
-    if (trimmedTitle.isEmpty || trimmedBody.isEmpty) return;
-
-    final newPost = CommunityPost(
-      id: 'post_${DateTime.now().microsecondsSinceEpoch}',
-      type: CommunityPostType.post,
-      authorName: authorName,
-      authorRole: 'GREENORA Member',
-      topic: topic,
-      title: trimmedTitle,
-      body: trimmedBody,
-      createdAt: DateTime.now(),
-      likeCount: 0,
-      photo: localImageBytes == null ? photo : null,
-      localImageBytes: localImageBytes,
-    );
-
-    state = [newPost, ...state];
   }
 }
 

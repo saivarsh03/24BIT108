@@ -244,11 +244,17 @@ class CommunityPostCard extends StatelessWidget {
                         ? AppColors.terracotta
                         : theme.colorScheme.onSurfaceVariant,
                   ),
-                  icon: Icon(
-                    post.isLiked
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    size: 20,
+                  icon: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    transitionBuilder: (child, animation) =>
+                        ScaleTransition(scale: animation, child: child),
+                    child: Icon(
+                      post.isLiked
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      key: ValueKey<bool>(post.isLiked),
+                      size: 20,
+                    ),
                   ),
                   label: Text('${post.likeCount}'),
                 ),

@@ -9,4 +9,6 @@ abstract final class StorageKeys {
   static const String orderHistory = 'greenora.order_history';
   static const String selectedNurseryId = 'greenora.selected_nursery_id';
   static const String preferences = 'greenora.preferences';
+  static const String communityLikes = 'greenora.community_liked_post_ids';
+  static const String communityComments = 'greenora.community_added_comments';
 }
