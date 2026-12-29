@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="greenora_warm_cream">#F7F0E6</color>
+    <color name="greenora_terracotta">#C8795B</color>
+    <color name="greenora_dusty_peach">#E8C9B5</color>
+    <color name="greenora_muted_plum">#766477</color>
+    <color name="greenora_dark_cocoa">#493B36</color>
+    <color name="greenora_dark_bg">#231B18</color>
+</resources>
