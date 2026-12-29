@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/garden_photos.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/media/greenora_image.dart';
 
-/// Explore tab screen for discovering plants, planters, and local spaces.
+/// Explore tab screen showcasing curated gardening photography, search, and filters.
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
 
@@ -23,37 +25,38 @@ class _ExploreScreenState extends State<ExploreScreen> {
     'Outdoor',
   ];
 
-  static const List<({String name, String tag, String meta, IconData icon})>
+  static const List<
+      ({String name, String tag, String meta, GardenPhoto photo})>
       _collections = [
     (
       name: 'Snake Plant Laurentii',
       tag: 'Low Light',
       meta: 'Air purifying · Very easy',
-      icon: Icons.energy_savings_leaf_outlined,
+      photo: GardenPhotos.planting,
     ),
     (
       name: 'Parlor Palm',
       tag: 'Pet Safe',
       meta: 'Shaded corners · Gentle fronds',
-      icon: Icons.nature_outlined,
+      photo: GardenPhotos.organicGarden,
     ),
     (
       name: 'Clay Pedestal Pot',
       tag: 'Planters',
       meta: 'Terracotta · Drainage tray',
-      icon: Icons.local_florist_outlined,
+      photo: GardenPhotos.watering,
     ),
     (
       name: 'Monstera Deliciosa',
       tag: 'Indoor',
       meta: 'Bright indirect · Statement leaf',
-      icon: Icons.eco_outlined,
+      photo: GardenPhotos.flowers,
     ),
     (
       name: 'Rosemary Herb Trio',
       tag: 'Outdoor',
       meta: 'Full sun · Balcony friendly',
-      icon: Icons.grass_outlined,
+      photo: GardenPhotos.vegetables,
     ),
   ];
 
@@ -105,7 +108,25 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   : null,
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
+          if (query.isEmpty) ...[
+            Text('Garden Gallery', style: theme.textTheme.titleLarge),
+            const SizedBox(height: AppSpacing.md),
+            SizedBox(
+              height: 152,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: GardenPhotos.all.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(width: AppSpacing.md),
+                itemBuilder: (context, index) {
+                  final photo = GardenPhotos.all[index];
+                  return _GalleryStoryTile(photo: photo);
+                },
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+          ],
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -157,24 +178,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
             for (final item in visible) ...[
               Card(
                 child: Padding(
-                  padding: AppSpacing.cardPadding,
+                  padding: const EdgeInsets.all(AppSpacing.md),
                   child: Row(
                     children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: palette.creamSurface,
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusMd),
-                        ),
-                        child: Icon(
-                          item.icon,
-                          color: palette.terracottaAccent,
-                          size: AppSpacing.iconLg,
-                        ),
+                      GreenoraImage(
+                        networkUrl: item.photo.networkUrl,
+                        fallbackAsset: item.photo.assetPath,
+                        fallbackIcon: item.photo.fallbackIcon,
+                        width: 68,
+                        height: 68,
+                        memCacheWidth: 220,
+                        borderRadius:
+                            BorderRadius.circular(AppSpacing.radiusMd),
+                        semanticLabel: item.name,
                       ),
-                      const SizedBox(width: AppSpacing.lg),
+                      const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,6 +224,71 @@ class _ExploreScreenState extends State<ExploreScreen> {
               const SizedBox(height: AppSpacing.md),
             ],
         ],
+      ),
+    );
+  }
+}
+
+class _GalleryStoryTile extends StatelessWidget {
+  const _GalleryStoryTile({required this.photo});
+
+  final GardenPhoto photo;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return ClipRRect(
+      borderRadius: AppSpacing.cardRadius,
+      child: SizedBox(
+        width: 196,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            GreenoraImage(
+              networkUrl: photo.networkUrl,
+              fallbackAsset: photo.assetPath,
+              fallbackIcon: photo.fallbackIcon,
+              memCacheWidth: 480,
+              semanticLabel: photo.category,
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.darkCocoa.withValues(alpha: 0.05),
+                    AppColors.darkCocoa.withValues(alpha: 0.78),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    photo.category,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: AppColors.white,
+                    ),
+                  ),
+                  Text(
+                    photo.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: AppColors.dustyPeach,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

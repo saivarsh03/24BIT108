@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:greenora/app/app.dart';
 
+import 'helpers/test_pump.dart';
+
 void main() {
   setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
@@ -14,7 +16,7 @@ void main() {
         child: GreenoraApp(),
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpFrames(tester);
 
     expect(find.text('Welcome to GREENORA'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);

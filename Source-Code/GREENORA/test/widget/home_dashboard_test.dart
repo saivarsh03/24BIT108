@@ -4,21 +4,25 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:greenora/app/app.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/test_pump.dart';
+
 void main() {
   setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  Finder homeScrollable() => find.descendant(
+  Finder homeScrollable() => find
+      .descendant(
         of: find.byKey(const PageStorageKey<String>('home_scroll')),
         matching: find.byType(Scrollable),
-      ).first;
+      )
+      .first;
 
   testWidgets('renders all Home Dashboard sections cleanly', (tester) async {
     await tester.pumpWidget(
       const ProviderScope(child: GreenoraApp()),
     );
-    await tester.pumpAndSettle();
+    await pumpFrames(tester);
 
     expect(find.text('Welcome to GREENORA'), findsOneWidget);
     expect(find.text('Grow calm spaces\nrooted in nature.'), findsOneWidget);
@@ -57,16 +61,16 @@ void main() {
     await tester.pumpWidget(
       const ProviderScope(child: GreenoraApp()),
     );
-    await tester.pumpAndSettle();
+    await pumpFrames(tester);
 
     await tester.enterText(find.byType(TextField), 'Rooftop');
-    await tester.pumpAndSettle();
+    await pumpFrames(tester);
 
     expect(find.text('Plum Blossom Rooftop'), findsOneWidget);
     expect(find.text('Clay & Sage Courtyard'), findsNothing);
 
     await tester.tap(find.byTooltip('Clear search'));
-    await tester.pumpAndSettle();
+    await pumpFrames(tester);
 
     await tester.scrollUntilVisible(
       find.text('Garden Snapshot'),
@@ -80,7 +84,7 @@ void main() {
     await tester.pumpWidget(
       const ProviderScope(child: GreenoraApp()),
     );
-    await tester.pumpAndSettle();
+    await pumpFrames(tester);
 
     await tester.scrollUntilVisible(
       find.text('Morning Herb & Cutting Swap'),
@@ -89,11 +93,11 @@ void main() {
     );
     final rsvpButton = find.widgetWithText(ElevatedButton, 'RSVP').first;
     await tester.ensureVisible(rsvpButton);
-    await tester.pumpAndSettle();
-    expect(find.text('1 joined'), findsOneWidget);
+    await pumpFrames(tester);
+    expect(find.text('Seat reserved'), findsOneWidget);
     await tester.tap(rsvpButton);
-    await tester.pumpAndSettle();
-    expect(find.text('2 joined'), findsOneWidget);
+    await pumpFrames(tester);
+    expect(find.text('Seat reserved'), findsNWidgets(2));
 
     await tester.scrollUntilVisible(
       find.text('Warm-weather watering shift'),
@@ -102,9 +106,9 @@ void main() {
     );
     final dismissButton = find.byTooltip('Dismiss announcement').first;
     await tester.ensureVisible(dismissButton);
-    await tester.pumpAndSettle();
+    await pumpFrames(tester);
     await tester.tap(dismissButton);
-    await tester.pumpAndSettle();
+    await pumpFrames(tester);
     expect(find.text('Warm-weather watering shift'), findsNothing);
   });
 
@@ -120,7 +124,7 @@ void main() {
     await tester.pumpWidget(
       const ProviderScope(child: GreenoraApp()),
     );
-    await tester.pumpAndSettle();
+    await pumpFrames(tester);
 
     expect(tester.takeException(), isNull);
     expect(find.text('Featured Gardens'), findsOneWidget);

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/garden_photos.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/media/greenora_image.dart';
 
 /// Data model for a featured community or botanical garden.
 class FeaturedGarden {
@@ -10,8 +12,7 @@ class FeaturedGarden {
     required this.location,
     required this.tag,
     required this.rating,
-    required this.icon,
-    required this.accentColor,
+    required this.photo,
   });
 
   final String id;
@@ -19,8 +20,7 @@ class FeaturedGarden {
   final String location;
   final String tag;
   final double rating;
-  final IconData icon;
-  final Color accentColor;
+  final GardenPhoto photo;
 }
 
 /// Horizontally scrollable featured gardens showcase (grid on wide screens).
@@ -61,7 +61,7 @@ class FeaturedGardensSection extends StatelessWidget {
         }
 
         return SizedBox(
-          height: 210,
+          height: 224,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: gardens.length,
@@ -69,7 +69,7 @@ class FeaturedGardensSection extends StatelessWidget {
             itemBuilder: (context, index) {
               final garden = gardens[index];
               return SizedBox(
-                width: 248,
+                width: 256,
                 child: _GardenCard(
                   garden: garden,
                   onTap: () => onGardenTap(garden),
@@ -103,79 +103,83 @@ class _GardenCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              height: 112,
+            SizedBox(
+              height: 128,
               width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    garden.accentColor.withValues(alpha: 0.85),
-                    AppColors.darkCocoa.withValues(alpha: 0.82),
-                  ],
-                ),
-              ),
               child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Align(
-                    alignment: Alignment.topLeft,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: AppSpacing.xs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.white.withValues(alpha: 0.92),
-                        borderRadius: AppSpacing.chipRadius,
-                      ),
-                      child: Text(
-                        garden.tag,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: AppColors.darkCocoa,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
+                  GreenoraImage(
+                    networkUrl: garden.photo.networkUrl,
+                    fallbackAsset: garden.photo.assetPath,
+                    fallbackIcon: garden.photo.fallbackIcon,
+                    memCacheWidth: 640,
+                    semanticLabel: garden.photo.title,
                   ),
-                  Align(
-                    alignment: Alignment.topRight,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: AppSpacing.xs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.darkCocoa.withValues(alpha: 0.55),
-                        borderRadius: AppSpacing.chipRadius,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.star_rounded,
-                            size: 14,
-                            color: AppColors.dustyPeach,
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            garden.rating.toStringAsFixed(1),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: AppColors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          AppColors.darkCocoa.withValues(alpha: 0.25),
+                          AppColors.darkCocoa.withValues(alpha: 0.08),
                         ],
                       ),
                     ),
                   ),
-                  Align(
-                    alignment: Alignment.bottomRight,
-                    child: Icon(
-                      garden.icon,
-                      size: 40,
-                      color: AppColors.white.withValues(alpha: 0.42),
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.white.withValues(alpha: 0.92),
+                            borderRadius: AppSpacing.chipRadius,
+                          ),
+                          child: Text(
+                            garden.tag,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: AppColors.darkCocoa,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.darkCocoa.withValues(alpha: 0.65),
+                            borderRadius: AppSpacing.chipRadius,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                size: 14,
+                                color: AppColors.dustyPeach,
+                              ),
+                              const SizedBox(width: 2),
+                              Text(
+                                garden.rating.toStringAsFixed(1),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: AppColors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

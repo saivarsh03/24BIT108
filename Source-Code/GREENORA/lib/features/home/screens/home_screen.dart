@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../core/constants/garden_photos.dart';
 import '../../../core/theme/theme.dart';
 import '../../../providers/theme_provider.dart';
 import '../widgets/announcements_section.dart';
@@ -61,28 +62,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       id: 'g_1',
       title: 'Clay & Sage Courtyard',
       location: 'Westside Conservatory · 1.4 km',
-      tag: 'Featured',
+      tag: 'Organic',
       rating: 4.9,
-      icon: Icons.park_outlined,
-      accentColor: AppColors.terracotta,
+      photo: GardenPhotos.organicGarden,
     ),
     FeaturedGarden(
       id: 'g_2',
       title: 'Plum Blossom Rooftop',
       location: 'Arts District · 2.8 km',
-      tag: 'Community',
+      tag: 'Flowers',
       rating: 4.8,
-      icon: Icons.local_florist_outlined,
-      accentColor: AppColors.mutedPlum,
+      photo: GardenPhotos.flowers,
     ),
     FeaturedGarden(
       id: 'g_3',
       title: 'Sunlit Terracotta Atrium',
       location: 'Riverfront Market · 3.6 km',
-      tag: 'Indoor',
+      tag: 'Community',
       rating: 4.7,
-      icon: Icons.spa_outlined,
-      accentColor: AppColors.darkCocoa,
+      photo: GardenPhotos.community,
     ),
   ];
 

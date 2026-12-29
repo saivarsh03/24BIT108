@@ -40,6 +40,7 @@ dependencies:
   shared_preferences: ^2.5.6
   intl: ^0.20.3
   google_fonts: ^9.0.0
+  cached_network_image: ^4.1.2
 
 dev_dependencies:
   flutter_test:
@@ -66,6 +67,7 @@ flutter:
   assets:
     - assets/images/
     - assets/images/branding/
+    - assets/images/gardening/
     - assets/images/onboarding/
     - assets/images/plants/
     - assets/images/nurseries/

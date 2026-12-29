@@ -5,6 +5,8 @@ import 'package:greenora/app/app.dart';
 import 'package:greenora/core/theme/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/test_pump.dart';
+
 void main() {
   setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
@@ -49,10 +51,10 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(child: GreenoraApp()),
       );
-      await tester.pumpAndSettle();
+      await pumpFrames(tester);
 
       await tester.tap(find.byTooltip('Switch to dark theme'));
-      await tester.pumpAndSettle();
+      await pumpFrames(tester);
 
       final materialApp =
           tester.widget<MaterialApp>(find.byType(MaterialApp));

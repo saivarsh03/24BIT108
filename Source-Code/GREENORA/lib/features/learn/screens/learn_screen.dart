@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/garden_photos.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/media/greenora_image.dart';
 
-/// Learn tab screen with curated botanical guides and bookmarking.
+/// Learn tab screen with illustrated botanical care guides and bookmarking.
 class LearnScreen extends StatefulWidget {
   const LearnScreen({super.key});
 
@@ -19,35 +21,35 @@ class _LearnScreenState extends State<LearnScreen> {
         String title,
         String duration,
         String summary,
-        IconData icon,
+        GardenPhoto photo,
       })> _guides = [
     (
       id: 'guide_water',
       title: 'Watering Without Guesswork',
       duration: '4 min read',
       summary: 'Read soil texture, seasonal shifts, and terracotta drying cues.',
-      icon: Icons.water_drop_outlined,
+      photo: GardenPhotos.watering,
     ),
     (
-      id: 'guide_light',
-      title: 'Mapping Your Home Light',
+      id: 'guide_compost',
+      title: 'Home Composting Basics',
       duration: '6 min read',
-      summary: 'Match bright, medium, and low-light corners to thriving foliage.',
-      icon: Icons.wb_sunny_outlined,
+      summary: 'Layer leaves, greens, and aeration for rich garden humus.',
+      photo: GardenPhotos.composting,
     ),
     (
-      id: 'guide_soil',
-      title: 'Building Airy Soil Mixes',
+      id: 'guide_flowers',
+      title: 'Sunlit Pollinator Borders',
       duration: '5 min read',
-      summary: 'Balance bark, perlite, and compost for resilient root systems.',
-      icon: Icons.layers_outlined,
+      summary: 'Pair lavender and perennials that thrive in warm light.',
+      photo: GardenPhotos.flowers,
     ),
     (
-      id: 'guide_prop',
-      title: 'Gentle Node Propagation',
+      id: 'guide_organic',
+      title: 'Starting Raised Organic Beds',
       duration: '7 min read',
-      summary: 'Multiply trailing vines in water jars and transition safely.',
-      icon: Icons.content_cut_outlined,
+      summary: 'Plan companion crops, wooden frames, and easy irrigation.',
+      photo: GardenPhotos.organicGarden,
     ),
   ];
 
@@ -109,20 +111,21 @@ class _LearnScreenState extends State<LearnScreen> {
           for (final guide in _guides) ...[
             Card(
               child: Padding(
-                padding: AppSpacing.cardPadding,
+                padding: const EdgeInsets.all(AppSpacing.md),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: palette.peachContainer,
-                        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                      ),
-                      child: Icon(guide.icon, color: palette.terracottaAccent),
+                    GreenoraImage(
+                      networkUrl: guide.photo.networkUrl,
+                      fallbackAsset: guide.photo.assetPath,
+                      fallbackIcon: guide.photo.fallbackIcon,
+                      width: 76,
+                      height: 84,
+                      memCacheWidth: 260,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                      semanticLabel: guide.title,
                     ),
-                    const SizedBox(width: AppSpacing.lg),
+                    const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
