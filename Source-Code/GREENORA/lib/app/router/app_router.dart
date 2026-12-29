@@ -5,6 +5,7 @@ import '../../features/explore/screens/explore_screen.dart';
 import '../../features/explore/screens/garden_detail_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/learn/screens/learn_screen.dart';
+import '../../features/nurseries/screens/gardens_map_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
@@ -72,6 +73,11 @@ final GoRouter appRouter = GoRouter(
         final gardenId = state.pathParameters['id'] ?? '';
         return GardenDetailScreen(gardenId: gardenId);
       },
+    ),
+    GoRoute(
+      path: AppRoutes.gardensMap,
+      name: 'gardensMap',
+      builder: (context, state) => const GardensMapScreen(),
     ),
   ],
 );

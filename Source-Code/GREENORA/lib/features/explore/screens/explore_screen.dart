@@ -151,6 +151,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         centerTitle: false,
         title: Text('Explore Gardens', style: theme.textTheme.headlineMedium),
         actions: [
+          IconButton(
+            tooltip: 'Open garden map',
+            onPressed: () => context.push(AppRoutes.gardensMap),
+            icon: const Icon(Icons.map_outlined),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.sm),
             child: TextButton.icon(

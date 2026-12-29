@@ -204,9 +204,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onTap: () => context.go(AppRoutes.explore),
       ),
       QuickActionItem(
-        label: 'Events',
-        icon: Icons.event_outlined,
-        onTap: () => _showSnack('Showing ${_events.length} upcoming events below.'),
+        label: 'Map',
+        icon: Icons.map_outlined,
+        onTap: () => context.push(AppRoutes.gardensMap),
       ),
       QuickActionItem(
         label: 'Learn',
