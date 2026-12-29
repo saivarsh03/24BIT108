@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/community/screens/community_screen.dart';
 import '../../features/community/screens/create_post_screen.dart';
+import '../../features/events/screens/events_screen.dart';
 import '../../features/explore/screens/explore_screen.dart';
 import '../../features/explore/screens/garden_detail_screen.dart';
 import '../../features/home/screens/home_screen.dart';
@@ -93,6 +94,11 @@ final GoRouter appRouter = GoRouter(
         final topicId = state.pathParameters['id'] ?? '';
         return TopicDetailScreen(topicId: topicId);
       },
+    ),
+    GoRoute(
+      path: AppRoutes.events,
+      name: 'events',
+      builder: (context, state) => const EventsScreen(),
     ),
   ],
 );

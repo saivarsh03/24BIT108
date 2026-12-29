@@ -379,10 +379,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 if (visibleEvents.isNotEmpty) ...[
                   HomeSectionHeader(
                     title: 'Upcoming Events',
-                    actionLabel: '${_rsvpIds.length} joined',
-                    onActionTap: () => _showSnack(
-                      'You have RSVP’d to ${_rsvpIds.length} upcoming event(s).',
-                    ),
+                    actionLabel: 'View all',
+                    onActionTap: () => context.push(AppRoutes.events),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   UpcomingEventsSection(
