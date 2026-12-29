@@ -15,6 +15,7 @@ abstract final class AppRoutes {
   static const String topicDetail = '/learn/:id';
   static String topicDetailPath(String id) => '/learn/$id';
   static const String events = '/events';
+  static const String myProgress = '/progress';
 
   // Reserved secondary & flow routes
   static const String splash = '/splash';

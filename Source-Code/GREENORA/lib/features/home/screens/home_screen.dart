@@ -323,7 +323,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const SizedBox(height: AppSpacing.xxl),
 
                   // Statistics
-                  const HomeSectionHeader(title: 'Garden Snapshot'),
+                  HomeSectionHeader(
+                    title: 'Garden Snapshot',
+                    actionLabel: 'My Progress',
+                    onActionTap: () => context.push(AppRoutes.myProgress),
+                  ),
                   const SizedBox(height: AppSpacing.md),
                   const HomeStatsGrid(stats: _stats),
                   const SizedBox(height: AppSpacing.xxl),

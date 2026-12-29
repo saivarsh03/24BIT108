@@ -10,6 +10,7 @@ import '../../features/learn/screens/learn_screen.dart';
 import '../../features/learn/screens/topic_detail_screen.dart';
 import '../../features/nurseries/screens/gardens_map_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
+import '../../features/progress/screens/my_progress_screen.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
 
@@ -99,6 +100,11 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.events,
       name: 'events',
       builder: (context, state) => const EventsScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.myProgress,
+      name: 'myProgress',
+      builder: (context, state) => const MyProgressScreen(),
     ),
   ],
 );

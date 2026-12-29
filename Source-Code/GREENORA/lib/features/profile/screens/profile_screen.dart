@@ -106,6 +106,30 @@ class ProfileScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           Card(
+            color: palette.peachContainer,
+            child: ListTile(
+              contentPadding: const EdgeInsets.all(AppSpacing.lg),
+              leading: const CircleAvatar(
+                radius: 22,
+                backgroundColor: AppColors.terracotta,
+                child: Icon(
+                  Icons.insights_rounded,
+                  color: AppColors.white,
+                ),
+              ),
+              title: Text(
+                'My Progress',
+                style: theme.textTheme.titleMedium,
+              ),
+              subtitle: const Text(
+                'Stats, charts, gardening tasks & achievements',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => context.push(AppRoutes.myProgress),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Card(
             child: Column(
               children: [
                 ListTile(
