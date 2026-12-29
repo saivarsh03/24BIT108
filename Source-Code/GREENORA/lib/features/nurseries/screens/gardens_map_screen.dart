@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/utils/app_snackbar.dart';
 import '../../../core/widgets/media/greenora_image.dart';
 import '../../../models/garden.dart';
 import '../../../providers/gardens_provider.dart';
@@ -127,19 +128,19 @@ class _GardensMapScreenState extends ConsumerState<GardensMapScreen> {
         mode: LaunchMode.externalApplication,
       );
       if (!launched && mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text('Could not open maps for ${garden.name}.')),
-          );
+        AppSnackBar.show(
+          context,
+          'Could not open maps for ${garden.name}.',
+          tone: SnackTone.error,
+        );
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text('Directions unavailable for ${garden.name}.')),
-          );
+        AppSnackBar.show(
+          context,
+          'Directions unavailable for ${garden.name}.',
+          tone: SnackTone.error,
+        );
       }
     }
   }
@@ -270,11 +271,15 @@ class _GardensMapScreenState extends ConsumerState<GardensMapScreen> {
                               color: AppColors.mutedPlum,
                             ),
                             const SizedBox(width: AppSpacing.xs),
-                            Text(
-                              'Labelled sample coordinates · OpenStreetMap',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: AppColors.darkCocoa,
-                                fontWeight: FontWeight.w600,
+                            Flexible(
+                              child: Text(
+                                'Labelled sample coordinates · OpenStreetMap',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: AppColors.darkCocoa,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],

@@ -16,6 +16,7 @@ import '../../features/search/screens/unified_search_screen.dart';
 import '../../features/tasks/screens/tasks_screen.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
+import 'page_transitions.dart';
 
 /// Root declarative router with stateful bottom navigation shell.
 final GoRouter appRouter = GoRouter(
@@ -76,53 +77,80 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.gardenDetail,
       name: 'gardenDetail',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final gardenId = state.pathParameters['id'] ?? '';
-        return GardenDetailScreen(gardenId: gardenId);
+        return greenoraPage(
+          state: state,
+          child: GardenDetailScreen(gardenId: gardenId),
+        );
       },
     ),
     GoRoute(
       path: AppRoutes.gardensMap,
       name: 'gardensMap',
-      builder: (context, state) => const GardensMapScreen(),
+      pageBuilder: (context, state) => greenoraPage(
+        state: state,
+        child: const GardensMapScreen(),
+      ),
     ),
     GoRoute(
       path: AppRoutes.createPost,
       name: 'createPost',
-      builder: (context, state) => const CreatePostScreen(),
+      pageBuilder: (context, state) => greenoraPage(
+        state: state,
+        child: const CreatePostScreen(),
+      ),
     ),
     GoRoute(
       path: AppRoutes.topicDetail,
       name: 'topicDetail',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final topicId = state.pathParameters['id'] ?? '';
-        return TopicDetailScreen(topicId: topicId);
+        return greenoraPage(
+          state: state,
+          child: TopicDetailScreen(topicId: topicId),
+        );
       },
     ),
     GoRoute(
       path: AppRoutes.events,
       name: 'events',
-      builder: (context, state) => const EventsScreen(),
+      pageBuilder: (context, state) => greenoraPage(
+        state: state,
+        child: const EventsScreen(),
+      ),
     ),
     GoRoute(
       path: AppRoutes.myProgress,
       name: 'myProgress',
-      builder: (context, state) => const MyProgressScreen(),
+      pageBuilder: (context, state) => greenoraPage(
+        state: state,
+        child: const MyProgressScreen(),
+      ),
     ),
     GoRoute(
       path: AppRoutes.tasks,
       name: 'tasks',
-      builder: (context, state) => const TasksScreen(),
+      pageBuilder: (context, state) => greenoraPage(
+        state: state,
+        child: const TasksScreen(),
+      ),
     ),
     GoRoute(
       path: AppRoutes.search,
       name: 'search',
-      builder: (context, state) => const UnifiedSearchScreen(),
+      pageBuilder: (context, state) => greenoraPage(
+        state: state,
+        child: const UnifiedSearchScreen(),
+      ),
     ),
     GoRoute(
       path: AppRoutes.notifications,
       name: 'notifications',
-      builder: (context, state) => const NotificationsScreen(),
+      pageBuilder: (context, state) => greenoraPage(
+        state: state,
+        child: const NotificationsScreen(),
+      ),
     ),
   ],
 );

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/theme.dart';
+import '../../../core/utils/app_snackbar.dart';
 
 /// Interactive OpenStreetMap / CartoDB preview card with a Directions launcher.
 class GardenMapPreview extends StatelessWidget {
@@ -30,19 +31,19 @@ class GardenMapPreview extends StatelessWidget {
         mode: LaunchMode.externalApplication,
       );
       if (!launched && context.mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text('Could not open maps for $address.')),
-          );
+        AppSnackBar.show(
+          context,
+          'Could not open maps for $address.',
+          tone: SnackTone.error,
+        );
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text('Directions unavailable for $address.')),
-          );
+        AppSnackBar.show(
+          context,
+          'Directions unavailable for $address.',
+          tone: SnackTone.error,
+        );
       }
     }
   }

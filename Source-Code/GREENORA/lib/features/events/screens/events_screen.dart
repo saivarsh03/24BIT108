@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/theme.dart';
+import '../../../core/utils/app_snackbar.dart';
+import '../../../core/widgets/feedback/empty_state_view.dart';
 import '../../../core/widgets/media/greenora_image.dart';
 import '../../../models/gardening_event.dart';
 import '../../../providers/events_provider.dart';
@@ -23,20 +25,19 @@ class EventsScreen extends ConsumerWidget {
       final confirmed = await confirmEventCancellation(context, event);
       if (!confirmed || !context.mounted) return;
       ref.read(rsvpEventIdsProvider.notifier).cancel(event.id);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('Cancelled registration for ${event.title}.')),
-        );
+      AppSnackBar.show(
+        context,
+        'Cancelled registration for ${event.title}.',
+      );
     } else {
       final confirmed = await confirmEventRegistration(context, event);
       if (!confirmed || !context.mounted) return;
       ref.read(rsvpEventIdsProvider.notifier).register(event.id);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('Registered for ${event.title}!')),
-        );
+      AppSnackBar.show(
+        context,
+        'Registered for ${event.title}!',
+        tone: SnackTone.success,
+      );
     }
   }
 
@@ -140,32 +141,12 @@ class _EventListTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final palette = theme.extension<GreenoraPalette>()!;
-
     if (events.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: AppSpacing.screenPadding,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                emptyIcon,
-                size: AppSpacing.huge,
-                color: palette.terracottaAccent,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(emptyTitle, style: theme.textTheme.titleLarge),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                emptyMessage,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium,
-              ),
-            ],
-          ),
-        ),
+      return EmptyStateView(
+        wrapInCard: false,
+        icon: emptyIcon,
+        title: emptyTitle,
+        message: emptyMessage,
       );
     }
 

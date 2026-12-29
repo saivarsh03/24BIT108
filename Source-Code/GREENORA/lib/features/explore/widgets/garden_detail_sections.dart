@@ -122,12 +122,16 @@ class GardenMembersSection extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  '$totalCount active members',
-                  style: theme.textTheme.titleMedium,
+                Expanded(
+                  child: Text(
+                    '$totalCount active members',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
-                const Spacer(),
-                if (isUserJoined)
+                if (isUserJoined) ...[
+                  const SizedBox(width: AppSpacing.sm),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.sm,
@@ -145,11 +149,12 @@ class GardenMembersSection extends StatelessWidget {
                       ),
                     ),
                   ),
+                ],
               ],
             ),
             const SizedBox(height: AppSpacing.md),
             SizedBox(
-              height: 82,
+              height: 98,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: members.length + (isUserJoined ? 1 : 0),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/feedback/empty_state_view.dart';
 import '../../../models/app_notification.dart';
 import '../../../providers/notifications_provider.dart';
 
@@ -103,33 +104,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               ),
               Expanded(
                 child: filtered.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: AppSpacing.screenPadding,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.notifications_none_rounded,
-                                size: AppSpacing.huge,
-                                color: palette.terracottaAccent,
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              Text(
-                                _selectedFilter == 'Unread'
-                                    ? 'You are all caught up!'
-                                    : 'No notifications here',
-                                style: theme.textTheme.titleLarge,
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                'Updates for events, reminders, and announcements appear here.',
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.bodyMedium,
-                              ),
-                            ],
-                          ),
-                        ),
+                    ? EmptyStateView(
+                        wrapInCard: false,
+                        icon: Icons.notifications_none_rounded,
+                        title: _selectedFilter == 'Unread'
+                            ? 'You are all caught up!'
+                            : 'No notifications here',
+                        message:
+                            'Updates for events, reminders, and announcements appear here.',
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -190,7 +172,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Row(
+                                          Wrap(
+                                            spacing: AppSpacing.sm,
+                                            runSpacing: 2,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
                                             children: [
                                               Text(
                                                 item.category.label
@@ -207,18 +193,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                                   letterSpacing: 0.5,
                                                 ),
                                               ),
-                                              const SizedBox(
-                                                width: AppSpacing.sm,
-                                              ),
                                               Text(
                                                 item.timeLabel,
                                                 style:
                                                     theme.textTheme.labelSmall,
                                               ),
-                                              if (!item.isRead) ...[
-                                                const SizedBox(
-                                                  width: AppSpacing.xs,
-                                                ),
+                                              if (!item.isRead)
                                                 Container(
                                                   width: 8,
                                                   height: 8,
@@ -228,7 +208,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                                     shape: BoxShape.circle,
                                                   ),
                                                 ),
-                                              ],
                                             ],
                                           ),
                                           const SizedBox(height: AppSpacing.xxs),

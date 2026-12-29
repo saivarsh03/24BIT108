@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/theme.dart';
+import '../../../core/utils/app_snackbar.dart';
 import '../../../core/widgets/media/greenora_image.dart';
 import '../../../models/garden.dart';
 import '../../../providers/gardens_provider.dart';
@@ -328,13 +329,7 @@ class GardenDetailScreen extends ConsumerWidget {
                         ref
                             .read(joinedGardenIdsProvider.notifier)
                             .toggle(current.id);
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            SnackBar(
-                              content: Text('You left ${current.name}.'),
-                            ),
-                          );
+                        AppSnackBar.show(context, 'You left ${current.name}.');
                       },
                       icon: const Icon(Icons.logout_rounded, size: 18),
                       label: const Text('Leave Garden'),
@@ -344,13 +339,11 @@ class GardenDetailScreen extends ConsumerWidget {
                         ref
                             .read(joinedGardenIdsProvider.notifier)
                             .toggle(current.id);
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            SnackBar(
-                              content: Text('Welcome to ${current.name}!'),
-                            ),
-                          );
+                        AppSnackBar.show(
+                          context,
+                          'Welcome to ${current.name}!',
+                          tone: SnackTone.success,
+                        );
                       },
                       icon: const Icon(Icons.add_rounded, size: 18),
                       label: const Text('Join Garden'),

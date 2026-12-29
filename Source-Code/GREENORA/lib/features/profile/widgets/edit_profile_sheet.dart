@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/theme.dart';
+import '../../../core/utils/app_snackbar.dart';
 import '../../../models/user_profile.dart';
 import '../../../providers/image_picker_provider.dart';
 import '../../../providers/profile_provider.dart';
@@ -74,13 +75,11 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(
-              content: Text('Could not select photo on this device.'),
-            ),
-          );
+        AppSnackBar.show(
+          context,
+          'Could not select photo on this device.',
+          tone: SnackTone.error,
+        );
       }
     } finally {
       if (mounted) setState(() => _isPicking = false);
@@ -98,11 +97,11 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
           clearAvatar: _clearAvatar,
         );
     Navigator.of(context).pop();
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('Profile updated!')),
-      );
+    AppSnackBar.show(
+      context,
+      'Profile updated!',
+      tone: SnackTone.success,
+    );
   }
 
   @override

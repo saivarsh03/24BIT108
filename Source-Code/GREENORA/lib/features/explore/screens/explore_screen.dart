@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/feedback/empty_state_view.dart';
 import '../../../models/garden.dart';
 import '../../../providers/gardens_provider.dart';
 import '../widgets/garden_card.dart';
@@ -238,36 +239,45 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     '${filtered.length} ${filtered.length == 1 ? 'garden' : 'gardens'}',
                     style: theme.textTheme.titleMedium,
                   ),
-                  const Spacer(),
-                  InkWell(
-                    onTap: _openSortSheet,
-                    borderRadius: AppSpacing.chipRadius,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.xs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: palette.plumContainer,
+                  const SizedBox(width: AppSpacing.sm),
+                  Flexible(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: InkWell(
+                        onTap: _openSortSheet,
                         borderRadius: AppSpacing.chipRadius,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _iconForSort(_sortOption),
-                            size: 14,
-                            color: theme.colorScheme.tertiary,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.xs,
                           ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Text(
-                            _sortOption.label,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurface,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          decoration: BoxDecoration(
+                            color: palette.plumContainer,
+                            borderRadius: AppSpacing.chipRadius,
                           ),
-                        ],
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                _iconForSort(_sortOption),
+                                size: 14,
+                                color: theme.colorScheme.tertiary,
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              Flexible(
+                                child: Text(
+                                  _sortOption.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: theme.colorScheme.onSurface,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -277,41 +287,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
               // Empty state or responsive garden cards
               if (filtered.isEmpty)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xxl),
-                    child: Column(
-                      children: [
-                        Icon(
-                          _selectedCategory == 'Favorites'
-                              ? Icons.favorite_border_rounded
-                              : Icons.search_off_rounded,
-                          size: AppSpacing.huge,
-                          color: palette.terracottaAccent,
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          _selectedCategory == 'Favorites'
-                              ? 'No favorite gardens yet'
-                              : 'No matching gardens',
-                          style: theme.textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          _selectedCategory == 'Favorites'
-                              ? 'Tap the heart on any garden card to save it here.'
-                              : 'Try broadening your search or resetting your filters.',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        OutlinedButton(
-                          onPressed: _resetFilters,
-                          child: const Text('Reset Filters'),
-                        ),
-                      ],
-                    ),
-                  ),
+                EmptyStateView(
+                  icon: _selectedCategory == 'Favorites'
+                      ? Icons.favorite_border_rounded
+                      : Icons.search_off_rounded,
+                  title: _selectedCategory == 'Favorites'
+                      ? 'No favorite gardens yet'
+                      : 'No matching gardens',
+                  message: _selectedCategory == 'Favorites'
+                      ? 'Tap the heart on any garden card to save it here.'
+                      : 'Try broadening your search or resetting your filters.',
+                  actionLabel: 'Reset Filters',
+                  onAction: _resetFilters,
                 )
               else
                 LayoutBuilder(

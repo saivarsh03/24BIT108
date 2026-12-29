@@ -235,7 +235,10 @@ class CommunityPostCard extends StatelessWidget {
               horizontal: AppSpacing.sm,
               vertical: AppSpacing.xs,
             ),
-            child: Row(
+            child: Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: 0,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 TextButton.icon(
                   onPressed: onToggleLike,
@@ -258,7 +261,6 @@ class CommunityPostCard extends StatelessWidget {
                   ),
                   label: Text('${post.likeCount}'),
                 ),
-                const SizedBox(width: AppSpacing.xs),
                 TextButton.icon(
                   onPressed: onOpenComments,
                   style: TextButton.styleFrom(

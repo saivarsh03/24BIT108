@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router/app_routes.dart';
 import '../../../core/constants/garden_photos.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/utils/app_snackbar.dart';
+import '../../../core/widgets/feedback/empty_state_view.dart';
 import '../../../providers/notifications_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../widgets/announcements_section.dart';
@@ -154,9 +156,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _showSnack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppSnackBar.show(context, message);
   }
 
   @override
@@ -349,33 +349,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
 
                 if (hasNoResults)
-                  Card(
-                    child: Padding(
-                      padding: AppSpacing.cardPadding,
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.search_off_rounded,
-                            size: AppSpacing.iconXl,
-                            color: palette.terracottaAccent,
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            'No dashboard matches for "$query"',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          TextButton(
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {});
-                            },
-                            child: const Text('Reset Search'),
-                          ),
-                        ],
-                      ),
-                    ),
+                  EmptyStateView(
+                    icon: Icons.search_off_rounded,
+                    title: 'No dashboard matches for "$query"',
+                    message:
+                        'Try a different keyword or browse the full directory.',
+                    actionLabel: 'Reset Search',
+                    onAction: () {
+                      _searchController.clear();
+                      setState(() {});
+                    },
                   ),
 
                 // Featured gardens

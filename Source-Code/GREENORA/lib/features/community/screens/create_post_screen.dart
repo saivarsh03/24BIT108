@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/garden_photos.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/utils/app_snackbar.dart';
 import '../../../core/widgets/media/greenora_image.dart';
 import '../../../providers/community_provider.dart';
 import '../../../providers/image_picker_provider.dart';
@@ -66,17 +67,13 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                fromCamera
-                    ? 'Camera is unavailable on this device.'
-                    : 'Could not open your photo gallery.',
-              ),
-            ),
-          );
+        AppSnackBar.show(
+          context,
+          fromCamera
+              ? 'Camera is unavailable on this device.'
+              : 'Could not open your photo gallery.',
+          tone: SnackTone.error,
+        );
       }
     } finally {
       if (mounted) {
@@ -136,13 +133,11 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
         );
 
     context.pop(true);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Your post is now live in the Community feed!'),
-        ),
-      );
+    AppSnackBar.show(
+      context,
+      'Your post is now live in the Community feed!',
+      tone: SnackTone.success,
+    );
   }
 
   @override
@@ -253,13 +248,15 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   const SizedBox(height: AppSpacing.xl),
 
                   // Device photo picker section
-                  Row(
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         'Gardening Photo',
                         style: theme.textTheme.titleMedium,
                       ),
-                      const SizedBox(width: AppSpacing.xs),
                       Text(
                         '(Optional)',
                         style: theme.textTheme.bodySmall,

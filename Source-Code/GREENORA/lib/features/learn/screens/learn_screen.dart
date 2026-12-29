@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/feedback/empty_state_view.dart';
 import '../../../core/widgets/media/greenora_image.dart';
 import '../../../models/learning_topic.dart';
 import '../../../providers/learning_provider.dart';
@@ -286,13 +287,17 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
               // Topic list header
               Row(
                 children: [
-                  Text(
-                    _selectedFilter == 'All'
-                        ? 'Featured Guides'
-                        : _selectedFilter,
-                    style: theme.textTheme.headlineSmall,
+                  Expanded(
+                    child: Text(
+                      _selectedFilter == 'All'
+                          ? 'Featured Guides'
+                          : _selectedFilter,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.headlineSmall,
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: AppSpacing.sm),
                   Text(
                     '${filtered.length} ${filtered.length == 1 ? 'guide' : 'guides'}',
                     style: theme.textTheme.labelMedium?.copyWith(
@@ -304,39 +309,17 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
               const SizedBox(height: AppSpacing.md),
 
               if (filtered.isEmpty)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xxl),
-                    child: Column(
-                      children: [
-                        Icon(
-                          _selectedFilter == 'Bookmarked'
-                              ? Icons.bookmark_border_rounded
-                              : Icons.search_off_rounded,
-                          size: AppSpacing.huge,
-                          color: palette.terracottaAccent,
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          _selectedFilter == 'Bookmarked'
-                              ? 'No bookmarked guides yet'
-                              : 'No matching guides found',
-                          style: theme.textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          'Try clearing your search or choosing another category.',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        OutlinedButton(
-                          onPressed: _resetFilters,
-                          child: const Text('Reset Filters'),
-                        ),
-                      ],
-                    ),
-                  ),
+                EmptyStateView(
+                  icon: _selectedFilter == 'Bookmarked'
+                      ? Icons.bookmark_border_rounded
+                      : Icons.search_off_rounded,
+                  title: _selectedFilter == 'Bookmarked'
+                      ? 'No bookmarked guides yet'
+                      : 'No matching guides found',
+                  message:
+                      'Try clearing your search or choosing another category.',
+                  actionLabel: 'Reset Filters',
+                  onAction: _resetFilters,
                 )
               else
                 LayoutBuilder(

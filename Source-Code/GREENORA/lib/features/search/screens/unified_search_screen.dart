@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/feedback/empty_state_view.dart';
 import '../../../core/widgets/media/greenora_image.dart';
 import '../../../providers/community_provider.dart';
 import '../../../providers/gardens_provider.dart';
@@ -165,31 +166,14 @@ class _UnifiedSearchScreenState extends ConsumerState<UnifiedSearchScreen> {
                   ],
                 ),
               ] else if (totalResults == 0) ...[
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xxl),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.search_off_rounded,
-                          size: AppSpacing.huge,
-                          color: palette.terracottaAccent,
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          'No results for "${_controller.text.trim()}"',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          'Try another keyword or switch scope back to All.',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ],
-                    ),
-                  ),
+                EmptyStateView(
+                  icon: Icons.search_off_rounded,
+                  title: 'No results for "${_controller.text.trim()}"',
+                  message: 'Try another keyword or switch scope back to All.',
+                  actionLabel: _selectedScope != 'All' ? 'Search All' : null,
+                  onAction: _selectedScope != 'All'
+                      ? () => setState(() => _selectedScope = 'All')
+                      : null,
                 ),
               ] else ...[
                 Text(

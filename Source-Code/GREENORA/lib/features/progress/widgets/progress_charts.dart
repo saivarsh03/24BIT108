@@ -142,11 +142,15 @@ class WeeklyActivityBarChart extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  'Weekly Activity',
-                  style: theme.textTheme.titleMedium,
+                Expanded(
+                  child: Text(
+                    'Weekly Activity',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: AppSpacing.sm),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.sm,
@@ -271,8 +275,15 @@ class ProgressBreakdownCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Text(item.label, style: theme.textTheme.bodyMedium),
-                          const Spacer(),
+                          Expanded(
+                            child: Text(
+                              item.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
                           Text(
                             '${item.done}/${item.total} · $pct%',
                             style: theme.textTheme.labelSmall?.copyWith(

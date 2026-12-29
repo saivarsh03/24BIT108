@@ -19,34 +19,43 @@ class GardeningHeroCard extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: AppSpacing.cardRadius,
-      child: SizedBox(
-        height: 220,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 224),
         child: Stack(
-          fit: StackFit.expand,
           children: [
-            const GreenoraImage(
-              assetPath: AppAssets.homeHeroImage,
-              fit: BoxFit.cover,
-              fallbackIcon: Icons.yard_outlined,
+            const Positioned.fill(
+              child: GreenoraImage(
+                assetPath: AppAssets.homeHeroImage,
+                fit: BoxFit.cover,
+                fallbackIcon: Icons.yard_outlined,
+              ),
             ),
             // Warm Dark Cocoa gradient scrim for high-contrast overlay copy
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.darkCocoa.withValues(alpha: 0.14),
-                    AppColors.darkCocoa.withValues(alpha: 0.78),
-                  ],
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppColors.darkCocoa.withValues(alpha: 0.14),
+                      AppColors.darkCocoa.withValues(alpha: 0.80),
+                    ],
+                  ),
                 ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(AppSpacing.xl),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.xxl + AppSpacing.lg,
+                AppSpacing.xl,
+                AppSpacing.xl,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(

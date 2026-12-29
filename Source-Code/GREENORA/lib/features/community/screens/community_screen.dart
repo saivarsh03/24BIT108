@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/feedback/empty_state_view.dart';
 import '../../../models/community_post.dart';
 import '../../../providers/community_provider.dart';
 import '../widgets/comments_sheet.dart';
@@ -40,7 +41,6 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final palette = theme.extension<GreenoraPalette>()!;
     final posts = ref.watch(communityFeedProvider);
 
     final filtered = posts.where((post) {
@@ -100,31 +100,15 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
               // Feed list
               Expanded(
                 child: filtered.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: AppSpacing.screenPadding,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.forum_outlined,
-                                size: AppSpacing.huge,
-                                color: palette.terracottaAccent,
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              Text(
-                                'No posts in $_selectedFilter yet',
-                                style: theme.textTheme.titleMedium,
-                              ),
-                              const SizedBox(height: AppSpacing.sm),
-                              OutlinedButton(
-                                onPressed: () =>
-                                    setState(() => _selectedFilter = 'All'),
-                                child: const Text('Show All Posts'),
-                              ),
-                            ],
-                          ),
-                        ),
+                    ? EmptyStateView(
+                        wrapInCard: false,
+                        icon: Icons.forum_outlined,
+                        title: 'No posts in $_selectedFilter yet',
+                        message:
+                            'Switch filters or share a gardening update with the community.',
+                        actionLabel: 'Show All Posts',
+                        onAction: () =>
+                            setState(() => _selectedFilter = 'All'),
                       )
                     : ListView.separated(
                         key: const PageStorageKey<String>('community_scroll'),

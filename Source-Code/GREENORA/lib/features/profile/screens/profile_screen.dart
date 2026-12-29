@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/utils/app_snackbar.dart';
 import '../../../core/widgets/media/greenora_image.dart';
 import '../../../providers/events_provider.dart';
 import '../../../providers/gardens_provider.dart';
@@ -26,20 +27,20 @@ class ProfileScreen extends ConsumerWidget {
       if (selected != null) {
         ref.read(userProfileProvider.notifier).updateAvatar(selected.bytes);
         if (context.mounted) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              const SnackBar(content: Text('Profile photo updated!')),
-            );
+          AppSnackBar.show(
+            context,
+            'Profile photo updated!',
+            tone: SnackTone.success,
+          );
         }
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(content: Text('Could not open photo gallery.')),
-          );
+        AppSnackBar.show(
+          context,
+          'Could not open photo gallery.',
+          tone: SnackTone.error,
+        );
       }
     }
   }

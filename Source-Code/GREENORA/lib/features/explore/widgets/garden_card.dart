@@ -197,13 +197,17 @@ class GardenCard extends StatelessWidget {
                         color: theme.colorScheme.tertiary,
                       ),
                       const SizedBox(width: AppSpacing.xs),
-                      Text(
-                        '$memberCount members',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onSurface,
+                      Expanded(
+                        child: Text(
+                          '$memberCount members',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                          ),
                         ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: AppSpacing.sm),
                       Text(
                         'View details',
                         style: theme.textTheme.labelMedium?.copyWith(

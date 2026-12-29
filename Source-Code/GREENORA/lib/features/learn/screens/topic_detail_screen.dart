@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/theme.dart';
+import '../../../core/utils/app_snackbar.dart';
 import '../../../core/widgets/media/greenora_image.dart';
 import '../../../models/learning_topic.dart';
 import '../../../providers/learning_provider.dart';
@@ -196,11 +197,15 @@ class TopicDetailScreen extends ConsumerWidget {
                             children: [
                               Row(
                                 children: [
-                                  Text(
-                                    'Lesson Progress',
-                                    style: theme.textTheme.titleSmall,
+                                  Expanded(
+                                    child: Text(
+                                      'Lesson Progress',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.titleSmall,
+                                    ),
                                   ),
-                                  const Spacer(),
+                                  const SizedBox(width: AppSpacing.sm),
                                   Text(
                                     '$percent%',
                                     style: theme.textTheme.titleMedium?.copyWith(
@@ -421,13 +426,11 @@ class TopicDetailScreen extends ConsumerWidget {
                     ref
                         .read(completedTopicIdsProvider.notifier)
                         .setCompleted(current.id, completed: true);
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        SnackBar(
-                          content: Text('Marked "${current.title}" complete!'),
-                        ),
-                      );
+                    AppSnackBar.show(
+                      context,
+                      'Marked "${current.title}" complete!',
+                      tone: SnackTone.success,
+                    );
                   },
                   icon: const Icon(Icons.check_rounded),
                   label: const Text('Mark as Complete'),

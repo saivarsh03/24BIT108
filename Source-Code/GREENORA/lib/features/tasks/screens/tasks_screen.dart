@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/theme.dart';
+import '../../../core/utils/app_snackbar.dart';
+import '../../../core/widgets/feedback/empty_state_view.dart';
 import '../../../models/gardening_task_item.dart';
 import '../../../providers/tasks_provider.dart';
 import '../widgets/task_editor_sheet.dart';
@@ -19,11 +21,11 @@ class TasksScreen extends ConsumerWidget {
           description: result.description,
           dueDate: result.dueDate,
         );
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('Added "${result.title}".')),
-      );
+    AppSnackBar.show(
+      context,
+      'Added "${result.title}".',
+      tone: SnackTone.success,
+    );
   }
 
   Future<void> _editTask(
@@ -39,11 +41,11 @@ class TasksScreen extends ConsumerWidget {
           description: result.description,
           dueDate: result.dueDate,
         );
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('Updated "${result.title}".')),
-      );
+    AppSnackBar.show(
+      context,
+      'Updated "${result.title}".',
+      tone: SnackTone.success,
+    );
   }
 
   Future<void> _confirmDelete(
@@ -73,11 +75,7 @@ class TasksScreen extends ConsumerWidget {
 
     if (confirmed != true || !context.mounted) return;
     ref.read(tasksManagerProvider.notifier).deleteTask(task.id);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('Deleted "${task.title}".')),
-      );
+    AppSnackBar.show(context, 'Deleted "${task.title}".');
   }
 
   @override
@@ -173,28 +171,11 @@ class _TaskListTab extends StatelessWidget {
     final palette = theme.extension<GreenoraPalette>()!;
 
     if (tasks.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: AppSpacing.screenPadding,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                emptyIcon,
-                size: AppSpacing.huge,
-                color: palette.terracottaAccent,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(emptyTitle, style: theme.textTheme.titleLarge),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                emptyMessage,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium,
-              ),
-            ],
-          ),
-        ),
+      return EmptyStateView(
+        wrapInCard: false,
+        icon: emptyIcon,
+        title: emptyTitle,
+        message: emptyMessage,
       );
     }
 
@@ -257,46 +238,56 @@ class _TaskListTab extends StatelessWidget {
                     Row(
                       children: [
                         const SizedBox(width: AppSpacing.md),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: AppSpacing.xs,
-                          ),
-                          decoration: BoxDecoration(
-                            color: task.isCompleted
-                                ? palette.creamSurface
-                                : isOverdue
-                                    ? theme.colorScheme.error
-                                        .withValues(alpha: 0.14)
-                                    : palette.peachContainer,
-                            borderRadius: AppSpacing.chipRadius,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.calendar_today_outlined,
-                                size: 13,
-                                color: isOverdue
-                                    ? theme.colorScheme.error
-                                    : palette.terracottaAccent,
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.sm,
+                                vertical: AppSpacing.xs,
                               ),
-                              const SizedBox(width: AppSpacing.xs),
-                              Text(
-                                isOverdue
-                                    ? 'Overdue · ${task.formattedDueDate}'
-                                    : task.formattedDueDate,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: isOverdue
-                                      ? theme.colorScheme.error
-                                      : theme.colorScheme.onSurface,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                              decoration: BoxDecoration(
+                                color: task.isCompleted
+                                    ? palette.creamSurface
+                                    : isOverdue
+                                        ? theme.colorScheme.error
+                                            .withValues(alpha: 0.14)
+                                        : palette.peachContainer,
+                                borderRadius: AppSpacing.chipRadius,
                               ),
-                            ],
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.calendar_today_outlined,
+                                    size: 13,
+                                    color: isOverdue
+                                        ? theme.colorScheme.error
+                                        : palette.terracottaAccent,
+                                  ),
+                                  const SizedBox(width: AppSpacing.xs),
+                                  Flexible(
+                                    child: Text(
+                                      isOverdue
+                                          ? 'Overdue · ${task.formattedDueDate}'
+                                          : task.formattedDueDate,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style:
+                                          theme.textTheme.labelSmall?.copyWith(
+                                        color: isOverdue
+                                            ? theme.colorScheme.error
+                                            : theme.colorScheme.onSurface,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: AppSpacing.xs),
                         IconButton(
                           tooltip: 'Edit task',
                           onPressed: () => onEdit(task),
