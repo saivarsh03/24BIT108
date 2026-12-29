@@ -45,7 +45,7 @@ void main() {
       find.descendant(of: navBar, matching: find.byIcon(Icons.explore_rounded)),
       findsOneWidget,
     );
-    expect(find.text('Garden Gallery'), findsOneWidget);
+    expect(find.text('Explore Gardens'), findsOneWidget);
 
     // Community tab
     await tester.tap(
@@ -89,14 +89,14 @@ void main() {
 
     final navBar = find.byType(NavigationBar);
 
-    // Filter Explore to "Pet Safe" (1 item).
+    // Filter Explore to "Flowers" (1 garden).
     await tester.tap(find.descendant(of: navBar, matching: find.text('Explore')));
     await pumpFrames(tester);
-    final petSafeChip = find.widgetWithText(FilterChip, 'Pet Safe');
-    await tester.ensureVisible(petSafeChip);
-    await tester.tap(petSafeChip);
+    final flowersChip = find.widgetWithText(FilterChip, 'Flowers');
+    await tester.ensureVisible(flowersChip);
+    await tester.tap(flowersChip);
     await pumpFrames(tester);
-    expect(find.text('1 Curated Items'), findsOneWidget);
+    expect(find.text('1 garden'), findsOneWidget);
 
     // Like first post on Community.
     await tester.tap(
@@ -117,10 +117,10 @@ void main() {
       findsOneWidget,
     );
 
-    // Switch back to Explore, Community, and Learn to verify preserved state.
+    // Switch back to verify state is preserved.
     await tester.tap(find.descendant(of: navBar, matching: find.text('Explore')));
     await pumpFrames(tester);
-    expect(find.text('1 Curated Items'), findsOneWidget);
+    expect(find.text('1 garden'), findsOneWidget);
 
     await tester.tap(
       find.descendant(of: navBar, matching: find.text('Community')),

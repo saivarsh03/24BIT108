@@ -7,6 +7,10 @@ abstract final class AppRoutes {
   static const String learn = '/learn';
   static const String profile = '/profile';
 
+  // Fullscreen detail routes
+  static const String gardenDetail = '/garden/:id';
+  static String gardenDetailPath(String id) => '/garden/$id';
+
   // Reserved secondary & flow routes
   static const String splash = '/splash';
   static const String onboarding = '/onboarding';

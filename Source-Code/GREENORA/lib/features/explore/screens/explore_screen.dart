@@ -1,63 +1,36 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/garden_photos.dart';
+import '../../../app/router/app_routes.dart';
 import '../../../core/theme/theme.dart';
-import '../../../core/widgets/media/greenora_image.dart';
+import '../../../models/garden.dart';
+import '../../../providers/gardens_provider.dart';
+import '../widgets/garden_card.dart';
 
-/// Explore tab screen showcasing curated gardening photography, search, and filters.
-class ExploreScreen extends StatefulWidget {
+/// Explore Gardens directory with search, category filters, sorting,
+/// favorites syncing, and navigation to full garden details.
+class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
 
   @override
-  State<ExploreScreen> createState() => _ExploreScreenState();
+  ConsumerState<ExploreScreen> createState() => _ExploreScreenState();
 }
 
-class _ExploreScreenState extends State<ExploreScreen> {
+class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   final TextEditingController _searchController = TextEditingController();
-  String _activeFilter = 'All';
+  String _selectedCategory = 'All';
+  GardenSortOption _sortOption = GardenSortOption.recommended;
 
   static const List<String> _filters = [
     'All',
-    'Indoor',
-    'Low Light',
-    'Pet Safe',
-    'Planters',
-    'Outdoor',
-  ];
-
-  static const List<
-      ({String name, String tag, String meta, GardenPhoto photo})>
-      _collections = [
-    (
-      name: 'Snake Plant Laurentii',
-      tag: 'Low Light',
-      meta: 'Air purifying · Very easy',
-      photo: GardenPhotos.planting,
-    ),
-    (
-      name: 'Parlor Palm',
-      tag: 'Pet Safe',
-      meta: 'Shaded corners · Gentle fronds',
-      photo: GardenPhotos.organicGarden,
-    ),
-    (
-      name: 'Clay Pedestal Pot',
-      tag: 'Planters',
-      meta: 'Terracotta · Drainage tray',
-      photo: GardenPhotos.watering,
-    ),
-    (
-      name: 'Monstera Deliciosa',
-      tag: 'Indoor',
-      meta: 'Bright indirect · Statement leaf',
-      photo: GardenPhotos.flowers,
-    ),
-    (
-      name: 'Rosemary Herb Trio',
-      tag: 'Outdoor',
-      meta: 'Full sun · Balcony friendly',
-      photo: GardenPhotos.vegetables,
-    ),
+    'Favorites',
+    'Organic',
+    'Flowers',
+    'Vegetables',
+    'Community',
+    'Composting',
+    'Rooftop',
   ];
 
   @override
@@ -66,228 +39,327 @@ class _ExploreScreenState extends State<ExploreScreen> {
     super.dispose();
   }
 
+  void _resetFilters() {
+    setState(() {
+      _searchController.clear();
+      _selectedCategory = 'All';
+      _sortOption = GardenSortOption.recommended;
+    });
+  }
+
+  Future<void> _openSortSheet() async {
+    final chosen = await showModalBottomSheet<GardenSortOption>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) {
+        final theme = Theme.of(context);
+        final palette = theme.extension<GreenoraPalette>()!;
+
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Sort gardens', style: theme.textTheme.headlineSmall),
+                const SizedBox(height: AppSpacing.md),
+                for (final option in GardenSortOption.values)
+                  ListTile(
+                    leading: Icon(
+                      _iconForSort(option),
+                      color: option == _sortOption
+                          ? palette.terracottaAccent
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                    title: Text(option.label),
+                    trailing: option == _sortOption
+                        ? Icon(
+                            Icons.check_rounded,
+                            color: palette.terracottaAccent,
+                          )
+                        : null,
+                    onTap: () => Navigator.of(context).pop(option),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (chosen != null && mounted) {
+      setState(() => _sortOption = chosen);
+    }
+  }
+
+  IconData _iconForSort(GardenSortOption option) {
+    return switch (option) {
+      GardenSortOption.recommended => Icons.auto_awesome_outlined,
+      GardenSortOption.mostMembers => Icons.groups_outlined,
+      GardenSortOption.highestRated => Icons.star_outline_rounded,
+      GardenSortOption.nearest => Icons.near_me_outlined,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GreenoraPalette>()!;
+    final gardens = ref.watch(gardensProvider);
+    final favoriteIds = ref.watch(favoriteGardenIdsProvider);
+    final joinedIds = ref.watch(joinedGardenIdsProvider);
     final query = _searchController.text.trim().toLowerCase();
 
-    final visible = _collections.where((item) {
-      final matchesFilter =
-          _activeFilter == 'All' || item.tag == _activeFilter;
+    final filtered = gardens.where((garden) {
+      final matchesCategory = switch (_selectedCategory) {
+        'All' => true,
+        'Favorites' => favoriteIds.contains(garden.id),
+        final cat => garden.category.label == cat,
+      };
       final matchesQuery = query.isEmpty ||
-          item.name.toLowerCase().contains(query) ||
-          item.meta.toLowerCase().contains(query);
-      return matchesFilter && matchesQuery;
+          garden.name.toLowerCase().contains(query) ||
+          garden.location.toLowerCase().contains(query) ||
+          garden.description.toLowerCase().contains(query) ||
+          garden.category.label.toLowerCase().contains(query);
+      return matchesCategory && matchesQuery;
     }).toList();
+
+    int effectiveMembers(Garden g) =>
+        g.memberCount + (joinedIds.contains(g.id) ? 1 : 0);
+
+    switch (_sortOption) {
+      case GardenSortOption.recommended:
+        break;
+      case GardenSortOption.mostMembers:
+        filtered.sort(
+          (a, b) => effectiveMembers(b).compareTo(effectiveMembers(a)),
+        );
+      case GardenSortOption.highestRated:
+        filtered.sort((a, b) => b.rating.compareTo(a.rating));
+      case GardenSortOption.nearest:
+        filtered.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+    }
 
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
-        title: Text('Explore', style: theme.textTheme.headlineMedium),
+        title: Text('Explore Gardens', style: theme.textTheme.headlineMedium),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.sm),
+            child: TextButton.icon(
+              onPressed: _openSortSheet,
+              icon: const Icon(Icons.sort_rounded, size: 20),
+              label: const Text('Sort'),
+            ),
+          ),
+        ],
       ),
-      body: ListView(
-        key: const PageStorageKey<String>('explore_scroll'),
-        padding: AppSpacing.screenPadding,
-        children: [
-          TextField(
-            controller: _searchController,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: 'Search plants, pots, or light needs',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: query.isNotEmpty
-                  ? IconButton(
-                      tooltip: 'Clear search',
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() {});
-                      },
-                      icon: const Icon(Icons.close_rounded),
-                    )
-                  : null,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: ListView(
+            key: const PageStorageKey<String>('explore_scroll'),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.xxl,
             ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          if (query.isEmpty) ...[
-            Text('Garden Gallery', style: theme.textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.md),
-            SizedBox(
-              height: 152,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: GardenPhotos.all.length,
-                separatorBuilder: (_, _) =>
-                    const SizedBox(width: AppSpacing.md),
-                itemBuilder: (context, index) {
-                  final photo = GardenPhotos.all[index];
-                  return _GalleryStoryTile(photo: photo);
-                },
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-          ],
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final filter in _filters) ...[
-                  FilterChip(
-                    label: Text(filter),
-                    selected: _activeFilter == filter,
-                    onSelected: (_) => setState(() => _activeFilter = filter),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Text(
-            '${visible.length} Curated Items',
-            style: theme.textTheme.titleMedium,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (visible.isEmpty)
-            Card(
-              child: Padding(
-                padding: AppSpacing.cardPadding,
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.search_off_rounded,
-                      size: AppSpacing.iconXl,
-                      color: palette.terracottaAccent,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      'No matches found',
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Try another keyword or reset your active filter.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            for (final item in visible) ...[
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Row(
-                    children: [
-                      GreenoraImage(
-                        networkUrl: item.photo.networkUrl,
-                        fallbackAsset: item.photo.assetPath,
-                        fallbackIcon: item.photo.fallbackIcon,
-                        width: 68,
-                        height: 68,
-                        memCacheWidth: 220,
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.radiusMd),
-                        semanticLabel: item.name,
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(item.name, style: theme.textTheme.titleMedium),
-                            const SizedBox(height: AppSpacing.xxs),
-                            Text(item.meta, style: theme.textTheme.bodyMedium),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.xs,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.plumContainer,
-                          borderRadius: AppSpacing.chipRadius,
-                        ),
-                        child: Text(
-                          item.tag,
-                          style: theme.textTheme.labelSmall,
-                        ),
-                      ),
-                    ],
-                  ),
+            children: [
+              // Search bar
+              TextField(
+                controller: _searchController,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Search by name, area, or garden style',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: query.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Clear search',
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {});
+                          },
+                          icon: const Icon(Icons.close_rounded),
+                        )
+                      : null,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-            ],
-        ],
-      ),
-    );
-  }
-}
 
-class _GalleryStoryTile extends StatelessWidget {
-  const _GalleryStoryTile({required this.photo});
-
-  final GardenPhoto photo;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return ClipRRect(
-      borderRadius: AppSpacing.cardRadius,
-      child: SizedBox(
-        width: 196,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            GreenoraImage(
-              networkUrl: photo.networkUrl,
-              fallbackAsset: photo.assetPath,
-              fallbackIcon: photo.fallbackIcon,
-              memCacheWidth: 480,
-              semanticLabel: photo.category,
-            ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.darkCocoa.withValues(alpha: 0.05),
-                    AppColors.darkCocoa.withValues(alpha: 0.78),
+              // Category filter strip
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final filter in _filters) ...[
+                      FilterChip(
+                        avatar: filter == 'Favorites'
+                            ? Icon(
+                                Icons.favorite_rounded,
+                                size: 16,
+                                color: _selectedCategory == filter
+                                    ? theme.colorScheme.onPrimary
+                                    : palette.terracottaAccent,
+                              )
+                            : null,
+                        label: Text(
+                          filter == 'Favorites' && favoriteIds.isNotEmpty
+                              ? 'Favorites (${favoriteIds.length})'
+                              : filter,
+                        ),
+                        selected: _selectedCategory == filter,
+                        onSelected: (_) =>
+                            setState(() => _selectedCategory = filter),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                    ],
                   ],
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
+              const SizedBox(height: AppSpacing.lg),
+
+              // Count & active sort header
+              Row(
                 children: [
                   Text(
-                    photo.category,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: AppColors.white,
-                    ),
+                    '${filtered.length} ${filtered.length == 1 ? 'garden' : 'gardens'}',
+                    style: theme.textTheme.titleMedium,
                   ),
-                  Text(
-                    photo.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: AppColors.dustyPeach,
+                  const Spacer(),
+                  InkWell(
+                    onTap: _openSortSheet,
+                    borderRadius: AppSpacing.chipRadius,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.plumContainer,
+                        borderRadius: AppSpacing.chipRadius,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _iconForSort(_sortOption),
+                            size: 14,
+                            color: theme.colorScheme.tertiary,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Text(
+                            _sortOption.label,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.md),
+
+              // Empty state or responsive garden cards
+              if (filtered.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xxl),
+                    child: Column(
+                      children: [
+                        Icon(
+                          _selectedCategory == 'Favorites'
+                              ? Icons.favorite_border_rounded
+                              : Icons.search_off_rounded,
+                          size: AppSpacing.huge,
+                          color: palette.terracottaAccent,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          _selectedCategory == 'Favorites'
+                              ? 'No favorite gardens yet'
+                              : 'No matching gardens',
+                          style: theme.textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          _selectedCategory == 'Favorites'
+                              ? 'Tap the heart on any garden card to save it here.'
+                              : 'Try broadening your search or resetting your filters.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        OutlinedButton(
+                          onPressed: _resetFilters,
+                          child: const Text('Reset Filters'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (constraints.maxWidth >= 700) {
+                      const spacing = AppSpacing.lg;
+                      final cardWidth = (constraints.maxWidth - spacing) / 2;
+                      return Wrap(
+                        spacing: spacing,
+                        runSpacing: spacing,
+                        children: [
+                          for (final garden in filtered)
+                            SizedBox(
+                              width: cardWidth,
+                              child: GardenCard(
+                                garden: garden,
+                                memberCount: effectiveMembers(garden),
+                                isFavorite: favoriteIds.contains(garden.id),
+                                onToggleFavorite: () => ref
+                                    .read(favoriteGardenIdsProvider.notifier)
+                                    .toggle(garden.id),
+                                onTap: () => context.push(
+                                  AppRoutes.gardenDetailPath(garden.id),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    }
+
+                    return Column(
+                      children: [
+                        for (var i = 0; i < filtered.length; i++) ...[
+                          GardenCard(
+                            garden: filtered[i],
+                            memberCount: effectiveMembers(filtered[i]),
+                            isFavorite: favoriteIds.contains(filtered[i].id),
+                            onToggleFavorite: () => ref
+                                .read(favoriteGardenIdsProvider.notifier)
+                                .toggle(filtered[i].id),
+                            onTap: () => context.push(
+                              AppRoutes.gardenDetailPath(filtered[i].id),
+                            ),
+                          ),
+                          if (i != filtered.length - 1)
+                            const SizedBox(height: AppSpacing.lg),
+                        ],
+                      ],
+                    );
+                  },
+                ),
+            ],
+          ),
         ),
       ),
     );

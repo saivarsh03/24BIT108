@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/community/screens/community_screen.dart';
 import '../../features/explore/screens/explore_screen.dart';
+import '../../features/explore/screens/garden_detail_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/learn/screens/learn_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
@@ -63,6 +64,14 @@ final GoRouter appRouter = GoRouter(
           ],
         ),
       ],
+    ),
+    GoRoute(
+      path: AppRoutes.gardenDetail,
+      name: 'gardenDetail',
+      builder: (context, state) {
+        final gardenId = state.pathParameters['id'] ?? '';
+        return GardenDetailScreen(gardenId: gardenId);
+      },
     ),
   ],
 );
