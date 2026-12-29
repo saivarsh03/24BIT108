@@ -77,7 +77,7 @@ void main() {
       find.descendant(of: navBar, matching: find.byIcon(Icons.person_rounded)),
       findsOneWidget,
     );
-    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('Joined & Saved Gardens'), findsOneWidget);
   });
 
   testWidgets('preserves navigation state when switching between tabs',
